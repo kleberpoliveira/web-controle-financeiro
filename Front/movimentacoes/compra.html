@@ -18,71 +18,48 @@
 <div id="app">
   <app-header></app-header>
   <main>
-    <div>     
-      <div style="margin-top: 20px;">
-        <label for="select-plano">Selecione o Plano de Conta:</label>
-        <br>
-        <select id="select-plano" form="form-compra" required v-model="planoSelecionado" style="padding: 8px; width: 350px; margin-top: 5px;">
-          <!-- Opções caso venham dados normais -->
-          <template v-if="dados_plano_conta.length > 0">
-            <option disabled value="">Selecione uma opção</option>
-            <option v-for="conta in dados_plano_conta" :key="conta.id_plano_conta" :value="conta.id_plano_conta">
-              {{ conta.codigo }} - {{ conta.descricao }}
-            </option>
-          </template>
-
-          <!-- Opção exibida caso dê erro ou não encontre registros e já tenha terminado de carregar -->
-          <template v-else-if="!carregando">
-            <option disabled value="">Erro ao carregar o plano de contas</option>
-          </template>
-
-          <!-- Opção exibida enquanto estiver carregando -->
-          <template v-else>
-            <option disabled value="">Carregando planos de conta...</option>
-          </template>
-        </select>
-      </div>
-      <hr style="margin: 20px 0;">
-
-      <form id="form-compra" @submit.prevent="salvarCompra" style="max-width: 400px;">
+    <div>
+      <form id="form-compra" @submit.prevent="salvarCompra" style="max-width: 400px; margin-top: 20px;">
         <h3>Lançar Compra</h3>
 
+        <!-- 1. Data (bloqueada e fixa em hoje quando o tipo é "PIX a Vista") -->
         <div style="margin-bottom: 10px;">
           <label>Data:</label><br>
-          <input type="text" :value="form.Data" @input="mascaraData" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" required style="width: 100%; padding: 6px;">
+          <input type="text" :value="form.Data" @input="mascaraData" :disabled="ehPixAVista" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" required style="width: 100%; padding: 6px;">
         </div>
 
+        <!-- 2. Descrição -->
         <div style="margin-bottom: 10px;">
           <label>Descrição:</label><br>
           <input type="text" v-model="form.Descricao" required style="width: 100%; padding: 6px;">
         </div>
 
+        <!-- 3. Valor -->
         <div style="margin-bottom: 10px;">
           <label>Total:</label><br>
           <input type="number" step="0.01" v-model.number="form.Total" required style="width: 100%; padding: 6px;">
         </div>
 
-        <!-- Tipo de compra (lista fixa) -->
+        <!-- 4. Quantidade de parcelas (bloqueada em 1 quando o tipo é "PIX a Vista") -->
+        <div style="margin-bottom: 10px;">
+          <label>Quantidade de Parcelas:</label><br>
+          <input type="number" v-model.number="form.QtdParcelas" min="1" :disabled="ehPixAVista" required style="width: 100%; padding: 6px;">
+        </div>
+
+        <!-- 5. Tipo de compra (lista fixa) -->
         <div style="margin-bottom: 10px;">
           <label>Tipo de Compra:</label><br>
           <select v-model="form.TipoDeCompra" required style="width: 100%; padding: 6px;">
             <option disabled value="">Selecione uma opção</option>
             <option value="CARTAO_CREDITO">Cartão de crédito</option>
             <option value="DEBITO_EM_CONTA">Débito em conta</option>
-            <option value="PIX">PIX</option>
+            <option value="PIX_A_VISTA">PIX a Vista</option>
+            <option value="PIX_PREVISAO">PIX (previsão)</option>
             <option value="OUTRO">OUTRO</option>
           </select>
         </div>
 
-        <!-- Aparece só para PIX -->
-        <div v-if="ehPix" style="margin-bottom: 10px;">
-          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
-            <input type="checkbox" v-model="form.PixHoje">
-            Lançar PIX com a data de hoje
-          </label>
-        </div>
-
-        <!-- Aparece só para cartão de crédito -->
+        <!-- 6. Cartão (só para cartão de crédito) -->
         <div v-if="ehCartao" style="margin-bottom: 10px;">
           <label>Cartão:</label><br>
           <select v-model="form.IdCartao" required style="width: 100%; padding: 6px;">
@@ -93,7 +70,7 @@
           </select>
         </div>
 
-        <!-- Aparece para débito em conta e PIX (a conta é sempre obrigatória) -->
+        <!-- 6. Conta bancária (débito em conta e PIX; sempre obrigatória) -->
         <div v-if="ehConta" style="margin-bottom: 10px;">
           <label>Conta Bancária:</label><br>
           <select v-model="form.IdContaBancaria" required style="width: 100%; padding: 6px;">
@@ -104,10 +81,28 @@
           </select>
         </div>
 
-        <!-- Vale para qualquer tipo de compra (bloqueado em 1 quando o PIX é lançado com a data de hoje) -->
+        <!-- 7. Plano de contas (por último) -->
         <div style="margin-bottom: 15px;">
-          <label>Quantidade de Parcelas:</label><br>
-          <input type="number" v-model.number="form.QtdParcelas" min="1" :disabled="form.PixHoje" required style="width: 100%; padding: 6px;">
+          <label for="select-plano">Plano de Conta:</label><br>
+          <select id="select-plano" v-model="planoSelecionado" required style="width: 100%; padding: 6px;">
+            <!-- Opções caso venham dados normais -->
+            <template v-if="dados_plano_conta.length > 0">
+              <option disabled value="">Selecione uma opção</option>
+              <option v-for="conta in dados_plano_conta" :key="conta.id_plano_conta" :value="conta.id_plano_conta">
+                {{ conta.codigo }} - {{ conta.descricao }}
+              </option>
+            </template>
+
+            <!-- Opção exibida caso dê erro ou não encontre registros e já tenha terminado de carregar -->
+            <template v-else-if="!carregando">
+              <option disabled value="">Erro ao carregar o plano de contas</option>
+            </template>
+
+            <!-- Opção exibida enquanto estiver carregando -->
+            <template v-else>
+              <option disabled value="">Carregando planos de conta...</option>
+            </template>
+          </select>
         </div>
 
         <button type="submit" :disabled="enviando" style="padding: 10px 20px; background-color: #28a745; color: white; border: none; cursor: pointer;">
@@ -137,14 +132,16 @@
     year: 'numeric'
   });
 
+  // Os dois tipos de PIX da tela
+  const ehTipoPix = (tipo) => tipo === 'PIX_A_VISTA' || tipo === 'PIX_PREVISAO';
+
   const formVazio = () => ({
     Data: hojeBR(),
     Descricao: '',
     Total: 0,
-    TipoDeCompra: '',
+    TipoDeCompra: '',   // valor da tela (inclui PIX_A_VISTA e PIX_PREVISAO)
     IdCartao: '',
     IdContaBancaria: '',
-    PixHoje: false,
     QtdParcelas: 1
   });
 
@@ -164,24 +161,32 @@
       ehCartao() {
         return this.form.TipoDeCompra === 'CARTAO_CREDITO';
       },
-      ehPix() {
-        return this.form.TipoDeCompra === 'PIX';
+      // PIX com a data de hoje (pago na hora)
+      ehPixAVista() {
+        return this.form.TipoDeCompra === 'PIX_A_VISTA';
       },
-      // Débito em conta e PIX mostram o select de conta bancária (sempre obrigatória)
+      // PIX para pagar no futuro
+      ehPixPrevisao() {
+        return this.form.TipoDeCompra === 'PIX_PREVISAO';
+      },
+      // Débito em conta e os dois PIX mostram o select de conta bancária (sempre obrigatória)
       ehConta() {
-        return this.form.TipoDeCompra === 'DEBITO_EM_CONTA' || this.form.TipoDeCompra === 'PIX';
+        return this.form.TipoDeCompra === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao;
       }
     },
     watch: {
       // Ao trocar o tipo de compra, limpa as seleções que dependem dele
-      'form.TipoDeCompra'() {
+      'form.TipoDeCompra'(tipo, tipoAnterior) {
         this.form.IdCartao = '';
-        this.form.IdContaBancaria = '';
-        this.form.PixHoje = false;
-      },
-      // PIX lançado com a data de hoje só pode ter 1 parcela
-      'form.PixHoje'(marcado) {
-        if (marcado) {
+
+        // Trocando entre os dois PIX, mantém a conta escolhida
+        if (!(ehTipoPix(tipo) && ehTipoPix(tipoAnterior))) {
+          this.form.IdContaBancaria = '';
+        }
+
+        // PIX a Vista: data = hoje (bloqueada) e só 1 parcela
+        if (tipo === 'PIX_A_VISTA') {
+          this.form.Data = hojeBR();
           this.form.QtdParcelas = 1;
         }
       }
@@ -252,15 +257,19 @@
       async salvarCompra() {
         this.enviando = true;
         try {
+          // Converte o tipo da tela para o que o back-end espera:
+          // PIX_A_VISTA e PIX_PREVISAO viram "PIX", diferenciados pelo PixHoje
+          const ehPix = this.ehPixAVista || this.ehPixPrevisao;
           const payload = {
-            Data: this.form.Data,
+            // PIX a Vista: garante que a data enviada é a de hoje
+            Data: this.ehPixAVista ? hojeBR() : this.form.Data,
             Descricao: this.form.Descricao,
             Total: this.form.Total,
-            TipoDeCompra: this.form.TipoDeCompra,
+            TipoDeCompra: ehPix ? 'PIX' : this.form.TipoDeCompra,
             IdCartao: this.ehCartao ? this.form.IdCartao : null,
             IdContaBancaria: this.ehConta ? this.form.IdContaBancaria : null,
-            PixHoje: this.ehPix && this.form.PixHoje,
-            QtdParcelas: this.form.QtdParcelas,
+            PixHoje: this.ehPixAVista,
+            QtdParcelas: this.ehPixAVista ? 1 : this.form.QtdParcelas,
             IdPlanoConta: this.planoSelecionado
           };
           console.log("payload ", payload);

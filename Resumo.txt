@@ -1,0 +1,36 @@
+
+- Campos da tela
+	Plano de conta (obrigatório), data (DD/MM/AAAA, começa com a data de hoje, as barras entram sozinhas), descrição, total e quantidade de parcelas (vale para qualquer tipo).
+	Tipo de compra: CARTAO_CREDITO, DEBITO_EM_CONTA, PIX ou OUTRO.
+	Cartão: aparece só no cartão de crédito.
+	Conta bancária: aparece no débito em conta e no PIX, e é sempre obrigatória.
+	Flag "Lançar PIX com a data de hoje": aparece só no PIX. Ao marcar, as parcelas viram 1 e o campo é bloqueado.
+	Cálculo das parcelas
+	Valor: o total é arredondado a 2 casas e dividido em partes iguais. A diferença de centavos vai para a primeira parcela (R$ 100,00 em 3x dá 33,34 / 33,33 / 33,33).
+	Vencimento padrão: sempre dia 10, começando no mês seguinte ao da compra. Compra em 13/11: parcela 1 em 10/12, parcela 2 em 10/01, e assim por diante.
+	Cartão: respeita o dia_fechamento. Compra até o dia de fechamento (inclusive) vence dia 10 do mês seguinte. Compra depois do fechamento vence dia 10 do mês depois desse. As parcelas seguintes vão mês a mês, sempre no dia 10.
+O que é gravado em cada tipo
+
+Em todos os tipos grava cf_cab (a compra), cf_parc (as parcelas) e cf_parc_plano_conta (100% do valor de cada parcela no plano escolhido).
+
+Tipo	O que mais grava
+Cartão de crédito	A parcela fica ligada a uma fatura do mesmo cartão com aquele vencimento. Se a fatura não existe, ela é criada. Não cria movimento na conta.
+Débito em conta	Um conta_bancaria_movto por parcela: conta escolhida, tipo_movimento = D, tipo_opercao = DEBITO_EM_CONTA, data = vencimento da parcela, conciliado = 0.
+PIX, flag desmarcado	Igual ao débito, mas com tipo_opercao = PIX_SAIDA. Pode ter várias parcelas.
+PIX, flag marcado	Só 1 parcela. Movimento PIX_SAIDA com a data de hoje (a do servidor, não a digitada) e conciliado = 1.
+OUTRO	Só as três tabelas de base, sem movimento e sem fatura.
+Validações (erro devolvido em JSON limpo)
+Data válida, descrição preenchida, total maior que zero, ao menos 1 parcela e plano de conta escolhido e existente.
+Cartão obrigatório no cartão de crédito, e conta obrigatória no débito e no PIX. Cartão e conta também precisam existir no banco.
+PIX com flag marcado só aceita 1 parcela.
+Tudo é gravado numa transação única: se algo falhar, nada fica gravado.
+Datas e conciliado (decisão sua, mantida como está)
+conciliado = 0: a data do movimento é só a referência do mês (o dia 10 padrão). Ainda não saiu da conta.
+conciliado = 1: a data é o dia real em que o dinheiro saiu, para comparar com o extrato.
+A data nunca fica vazia. Conciliar é trocar a data pelo dia real e marcar conciliado = 1.
+Você disse que ainda vai rever as regras de data e conciliado do PIX e do débito, então elas podem mudar.
+Um cuidado: o relatório geral usa a data do movimento quando ela existe. Se você conciliar uma conta de novembro com data de dezembro, ela passa a aparecer em dezembro.
+
+Se quiser, posso guardar esse resumo como documento no seu projeto, para não precisar reconstruir depois. Pelo que vimos, os próximos passos possíveis eram a tela de conciliação, o pagamento de fatura do cartão e as telas de cadastro
+
+
