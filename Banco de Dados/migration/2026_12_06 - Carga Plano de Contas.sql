@@ -89,3 +89,9 @@ ORDER BY v.codigo;
 SELECT id_plano_conta, codigo, descricao
 FROM plano_conta
 ORDER BY codigo;
+
+
+insert into plano_conta select '02.02.04','Produto Limpesa e Higiene';
+insert into plano_conta select '02.02.05','Outros';
+
+

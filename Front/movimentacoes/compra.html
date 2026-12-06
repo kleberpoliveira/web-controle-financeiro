@@ -81,15 +81,16 @@
           </select>
         </div>
 
-        <!-- 7. Plano de contas (por último) -->
-        <div style="margin-bottom: 15px;">
-          <label for="select-plano">Plano de Conta:</label><br>
-          <select id="select-plano" v-model="planoSelecionado" required style="width: 100%; padding: 6px;">
+        <!-- 7. Plano de contas (por último). Compra é sempre Saída (02), então só há 2 níveis -->
+        <!-- Grupo: ex. 02.01 - Moradia, 02.02 - Mercado... -->
+        <div style="margin-bottom: 10px;">
+          <label for="select-plano-grupo">Plano de Conta - Grupo:</label><br>
+          <select id="select-plano-grupo" v-model="grupoSelecionado" required style="width: 100%; padding: 6px;">
             <!-- Opções caso venham dados normais -->
-            <template v-if="dados_plano_conta.length > 0">
+            <template v-if="planosGrupo.length > 0">
               <option disabled value="">Selecione uma opção</option>
-              <option v-for="conta in dados_plano_conta" :key="conta.id_plano_conta" :value="conta.id_plano_conta">
-                {{ conta.codigo }} - {{ conta.descricao }}
+              <option v-for="p in planosGrupo" :key="p.id_plano_conta" :value="p.codigo">
+                {{ p.codigo }} - {{ p.descricao }}
               </option>
             </template>
 
@@ -102,6 +103,17 @@
             <template v-else>
               <option disabled value="">Carregando planos de conta...</option>
             </template>
+          </select>
+        </div>
+
+        <!-- Item (final): mostra só os filhos do grupo escolhido. O valor é o id que vai para o back-end -->
+        <div style="margin-bottom: 15px;">
+          <label for="select-plano-item">Plano de Conta - Item:</label><br>
+          <select id="select-plano-item" v-model="planoSelecionado" :disabled="!grupoSelecionado" required style="width: 100%; padding: 6px;">
+            <option disabled value="">Selecione uma opção</option>
+            <option v-for="p in planosItem" :key="p.id_plano_conta" :value="p.id_plano_conta">
+              {{ p.codigo }} - {{ p.descricao }}
+            </option>
           </select>
         </div>
 
@@ -125,6 +137,9 @@
 <script>
   const { createApp } = Vue;
 
+  // Compra é sempre uma Saída: o nível 1 é fixo no código "02"
+  const CODIGO_SAIDAS = '02';
+
   // Data de hoje no formato DD/MM/AAAA
   const hojeBR = () => new Date().toLocaleDateString('pt-BR', {
     day: '2-digit',
@@ -134,6 +149,15 @@
 
   // Os dois tipos de PIX da tela
   const ehTipoPix = (tipo) => tipo === 'PIX_A_VISTA' || tipo === 'PIX_PREVISAO';
+
+  // Quantos níveis tem um código do plano de contas: "02" = 1, "02.01" = 2, "02.01.01" = 3
+  const nivelDoCodigo = (codigo) => String(codigo).split('.').length;
+
+  // Só aceita códigos no formato 02, 02.01 ou 02.01.01
+  const codigoValido = (codigo) => /^\d{2}(\.\d{2}){0,2}$/.test(String(codigo));
+
+  // Ordena os planos pelo código
+  const porCodigo = (a, b) => String(a.codigo).localeCompare(String(b.codigo));
 
   const formVazio = () => ({
     Data: hojeBR(),
@@ -151,7 +175,8 @@
         dados_plano_conta: [],
         cartoes: [],
         contasBancarias: [],
-        planoSelecionado: '',
+        grupoSelecionado: '',    // código do grupo (ex.: "02.01")
+        planoSelecionado: '',    // id do plano do item (vai para o back-end)
         carregando: false,
         enviando: false,
         form: formVazio()
@@ -172,6 +197,24 @@
       // Débito em conta e os dois PIX mostram o select de conta bancária (sempre obrigatória)
       ehConta() {
         return this.form.TipoDeCompra === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao;
+      },
+
+      // Planos válidos (ignora registros com código fora do padrão 00 / 00.00 / 00.00.00)
+      planosValidos() {
+        return this.dados_plano_conta.filter(p => codigoValido(p.codigo));
+      },
+      // Grupos: filhos diretos de Saídas (02.01, 02.02...)
+      planosGrupo() {
+        return this.planosValidos
+          .filter(p => nivelDoCodigo(p.codigo) === 2 && String(p.codigo).startsWith(CODIGO_SAIDAS + '.'))
+          .sort(porCodigo);
+      },
+      // Itens: filhos diretos do grupo escolhido (ex.: 02.01 -> 02.01.01, 02.01.02...)
+      planosItem() {
+        if (!this.grupoSelecionado) return [];
+        return this.planosValidos
+          .filter(p => nivelDoCodigo(p.codigo) === 3 && String(p.codigo).startsWith(this.grupoSelecionado + '.'))
+          .sort(porCodigo);
       }
     },
     watch: {
@@ -189,6 +232,10 @@
           this.form.Data = hojeBR();
           this.form.QtdParcelas = 1;
         }
+      },
+      // Trocou o grupo: limpa o item
+      grupoSelecionado() {
+        this.planoSelecionado = '';
       }
     },
     methods: {
@@ -275,8 +322,9 @@
           console.log("payload ", payload);
           await Rotas.compra.lancarCompra(payload);
           alert('Compra salva com sucesso!');
-          // Limpa o formulário (a data volta para hoje) e reseta o select
+          // Limpa o formulário (a data volta para hoje) e os selects do plano de contas
           this.form = formVazio();
+          this.grupoSelecionado = '';
           this.planoSelecionado = '';
         } catch (error) {
           // O Utils.apiFetch já exibe o modal global com a mensagem do erro
