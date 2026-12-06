@@ -1,3 +1,4 @@
+-- DBCC CHECKIDENT ('plano_conta', RESEED, 10);
  
 
 DELETE FROM cf_parc_plano_conta
