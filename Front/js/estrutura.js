@@ -31,7 +31,7 @@ const AppHeader = {
             Movimentações ▼
           </button>
           <div class="dropdown-menu">
-            <a href="/movimentacoes/compra.html" @click="closeMenus">Compra</a>
+            <a href="/movimentacoes/saidas.html" @click="closeMenus">Saídas</a>
             <a href="/movimentacoes/transferencias.html" @click="closeMenus">Transferências entre contas</a>
           </div>
         </div>

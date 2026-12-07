@@ -25,9 +25,9 @@ const Rotas = {
         }
     },
 
-    compra: {
-        async lancarCompra(payload) {
-            return await Utils.postJson('/compra/lancarcompra', payload);
+    saida: {
+        async lancarSaidas(payload) {
+            return await Utils.postJson('/saidas/lancarsaidas', payload);
         }
     }
 

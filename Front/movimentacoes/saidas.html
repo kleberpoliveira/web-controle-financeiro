@@ -19,8 +19,8 @@
   <app-header></app-header>
   <main>
     <div>
-      <form id="form-compra" @submit.prevent="salvarCompra" style="max-width: 400px; margin-top: 20px;">
-        <h3>Lançar Compra</h3>
+      <form id="form-saidas" @submit.prevent="salvarSaida" style="max-width: 400px; margin-top: 20px;">
+        <h3>Lançar Saída</h3>
 
         <!-- 1. Data (bloqueada e fixa em hoje quando o tipo é "PIX a Vista") -->
         <div style="margin-bottom: 10px;">
@@ -46,10 +46,10 @@
           <input type="number" v-model.number="form.QtdParcelas" min="1" :disabled="ehPixAVista" required style="width: 100%; padding: 6px;">
         </div>
 
-        <!-- 5. Tipo de compra (lista fixa) -->
+        <!-- 5. Tipo de Saída (lista fixa) -->
         <div style="margin-bottom: 10px;">
-          <label>Tipo de Compra:</label><br>
-          <select v-model="form.TipoDeCompra" required style="width: 100%; padding: 6px;">
+          <label>Tipo de Saída:</label><br>
+          <select v-model="form.TipoSaida" required style="width: 100%; padding: 6px;">
             <option disabled value="">Selecione uma opção</option>
             <option value="CARTAO_CREDITO">Cartão de crédito</option>
             <option value="DEBITO_EM_CONTA">Débito em conta</option>
@@ -81,7 +81,7 @@
           </select>
         </div>
 
-        <!-- 7. Plano de contas (por último). Compra é sempre Saída (02), então só há 2 níveis -->
+        <!-- 7. Plano de contas (por último). É sempre Saída (02), então só há 2 níveis -->
         <!-- Grupo: ex. 02.01 - Moradia, 02.02 - Mercado... -->
         <div style="margin-bottom: 10px;">
           <label for="select-plano-grupo">Plano de Conta - Grupo:</label><br>
@@ -118,7 +118,7 @@
         </div>
 
         <button type="submit" :disabled="enviando" style="padding: 10px 20px; background-color: #28a745; color: white; border: none; cursor: pointer;">
-          {{ enviando ? 'Salvando...' : 'Salvar Compra' }}
+          {{ enviando ? 'Salvando...' : 'Salvar Saída' }}
         </button>
       </form>
 
@@ -137,7 +137,7 @@
 <script>
   const { createApp } = Vue;
 
-  // Compra é sempre uma Saída: o nível 1 é fixo no código "02"
+  // É sempre uma Saída: o nível 1 é fixo no código "02"
   const CODIGO_SAIDAS = '02';
 
   // Data de hoje no formato DD/MM/AAAA
@@ -163,7 +163,7 @@
     Data: hojeBR(),
     Descricao: '',
     Total: 0,
-    TipoDeCompra: '',   // valor da tela (inclui PIX_A_VISTA e PIX_PREVISAO)
+    TipoSaida: '',   // valor da tela (inclui PIX_A_VISTA e PIX_PREVISAO)
     IdCartao: '',
     IdContaBancaria: '',
     QtdParcelas: 1
@@ -184,19 +184,19 @@
     },
     computed: {
       ehCartao() {
-        return this.form.TipoDeCompra === 'CARTAO_CREDITO';
+        return this.form.TipoSaida === 'CARTAO_CREDITO';
       },
       // PIX com a data de hoje (pago na hora)
       ehPixAVista() {
-        return this.form.TipoDeCompra === 'PIX_A_VISTA';
+        return this.form.TipoSaida === 'PIX_A_VISTA';
       },
       // PIX para pagar no futuro
       ehPixPrevisao() {
-        return this.form.TipoDeCompra === 'PIX_PREVISAO';
+        return this.form.TipoSaida === 'PIX_PREVISAO';
       },
       // Débito em conta e os dois PIX mostram o select de conta bancária (sempre obrigatória)
       ehConta() {
-        return this.form.TipoDeCompra === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao;
+        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao;
       },
 
       // Planos válidos (ignora registros com código fora do padrão 00 / 00.00 / 00.00.00)
@@ -218,8 +218,8 @@
       }
     },
     watch: {
-      // Ao trocar o tipo de compra, limpa as seleções que dependem dele
-      'form.TipoDeCompra'(tipo, tipoAnterior) {
+      // Ao trocar o tipo de saída, limpa as seleções que dependem dele
+      'form.TipoSaida'(tipo, tipoAnterior) {
         this.form.IdCartao = '';
 
         // Trocando entre os dois PIX, mantém a conta escolhida
@@ -301,7 +301,7 @@
           this.contasBancarias = [];
         }
       },
-      async salvarCompra() {
+      async salvarSaida() {
         this.enviando = true;
         try {
           // Converte o tipo da tela para o que o back-end espera:
@@ -312,7 +312,7 @@
             Data: this.ehPixAVista ? hojeBR() : this.form.Data,
             Descricao: this.form.Descricao,
             Total: this.form.Total,
-            TipoDeCompra: ehPix ? 'PIX' : this.form.TipoDeCompra,
+            TipoSaida: ehPix ? 'PIX' : this.form.TipoSaida,
             IdCartao: this.ehCartao ? this.form.IdCartao : null,
             IdContaBancaria: this.ehConta ? this.form.IdContaBancaria : null,
             PixHoje: this.ehPixAVista,
@@ -320,15 +320,15 @@
             IdPlanoConta: this.planoSelecionado
           };
           console.log("payload ", payload);
-          await Rotas.compra.lancarCompra(payload);
-          alert('Compra salva com sucesso!');
+          await Rotas.saida.lancarSaidas(payload);
+          alert('Saída salva com sucesso!');
           // Limpa o formulário (a data volta para hoje) e os selects do plano de contas
           this.form = formVazio();
           this.grupoSelecionado = '';
           this.planoSelecionado = '';
         } catch (error) {
           // O Utils.apiFetch já exibe o modal global com a mensagem do erro
-          console.error('Erro ao salvar compra:', error);
+          console.error('Erro ao salvar saída:', error);
         } finally {
           this.enviando = false;
         }
