@@ -55,6 +55,7 @@
             <option value="DEBITO_EM_CONTA">Débito em conta</option>
             <option value="PIX_A_VISTA">PIX a Vista</option>
             <option value="PIX_PREVISAO">PIX (previsão)</option>
+            <option value="BOLETO">Boleto</option>
             <option value="OUTRO">OUTRO</option>
           </select>
         </div>
@@ -70,7 +71,7 @@
           </select>
         </div>
 
-        <!-- 6. Conta bancária (débito em conta e PIX; sempre obrigatória) -->
+        <!-- 6. Conta bancária (débito em conta, PIX e boleto; sempre obrigatória) -->
         <div v-if="ehConta" style="margin-bottom: 10px;">
           <label>Conta Bancária:</label><br>
           <select v-model="form.IdContaBancaria" required style="width: 100%; padding: 6px;">
@@ -194,9 +195,13 @@
       ehPixPrevisao() {
         return this.form.TipoSaida === 'PIX_PREVISAO';
       },
-      // Débito em conta e os dois PIX mostram o select de conta bancária (sempre obrigatória)
+      // Boleto: funciona igual ao PIX (previsão), mas é gravado como BOLETO
+      ehBoleto() {
+        return this.form.TipoSaida === 'BOLETO';
+      },
+      // Débito em conta, os dois PIX e o boleto mostram o select de conta bancária (sempre obrigatória)
       ehConta() {
-        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao;
+        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao || this.ehBoleto;
       },
 
       // Planos válidos (ignora registros com código fora do padrão 00 / 00.00 / 00.00.00)
@@ -306,6 +311,7 @@
         try {
           // Converte o tipo da tela para o que o back-end espera:
           // PIX_A_VISTA e PIX_PREVISAO viram "PIX", diferenciados pelo PixHoje
+          // BOLETO vai como "BOLETO" (PixHoje sempre false)
           const ehPix = this.ehPixAVista || this.ehPixPrevisao;
           const payload = {
             // PIX a Vista: garante que a data enviada é a de hoje

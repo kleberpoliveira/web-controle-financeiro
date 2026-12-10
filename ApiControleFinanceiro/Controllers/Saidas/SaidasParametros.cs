@@ -2,11 +2,13 @@
 
 namespace ApiControleFinanceiro.Controllers.Saidas
 {
+  
     public enum TipoSaida
     {
         CARTAO_CREDITO,
         DEBITO_EM_CONTA,
         PIX,
+        BOLETO,
         OUTRO
     }
 

@@ -33,13 +33,20 @@ namespace ApiControleFinanceiro.Controllers.Saidas
         {
             bool ehCartao = p.TipoSaida == TipoSaida.CARTAO_CREDITO;
 
-            // PIX e débito em conta criam um movimento na conta bancária para cada parcela
-            bool gravaMovimento = p.TipoSaida == TipoSaida.PIX || p.TipoSaida == TipoSaida.DEBITO_EM_CONTA;
+            // PIX, boleto e débito em conta criam um movimento na conta bancária para cada parcela
+            bool gravaMovimento = p.TipoSaida == TipoSaida.PIX
+                               || p.TipoSaida == TipoSaida.DEBITO_EM_CONTA
+                               || p.TipoSaida == TipoSaida.BOLETO;
 
             // PIX lançado com a data de hoje: movimento com a data de hoje e conciliado
             bool pagoHoje = p.TipoSaida == TipoSaida.PIX && p.PixHoje;
 
-            string tipoOperacao = p.TipoSaida == TipoSaida.PIX ? "PIX_SAIDA" : "DEBITO_EM_CONTA";
+            string tipoOperacao = p.TipoSaida switch
+            {
+                TipoSaida.PIX => "PIX_SAIDA",
+                TipoSaida.BOLETO => "BOLETO",
+                _ => "DEBITO_EM_CONTA"
+            };
 
             string conexao = GLO.Conexao.SqlServer;
 
@@ -233,6 +240,13 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                     if (p.PixHoje && p.QtdParcelas != 1)
                     {
                         throw new RegraNegocioException("PIX lançado com a data de hoje só pode ter 1 parcela.");
+                    }
+                    break;
+
+                case TipoSaida.BOLETO:
+                    if (p.IdContaBancaria == null)
+                    {
+                        throw new RegraNegocioException("Selecione a conta bancária para o boleto.");
                     }
                     break;
             }
