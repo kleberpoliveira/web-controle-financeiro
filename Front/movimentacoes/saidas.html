@@ -46,9 +46,9 @@
           <input type="number" v-model.number="form.QtdParcelas" min="1" :disabled="ehPixAVista" required style="width: 100%; padding: 6px;">
         </div>
 
-        <!-- 5. Tipo de Saída (lista fixa) -->
+        <!-- 5. Forma de Pagamento ( tipo de saída) (lista fixa) -->
         <div style="margin-bottom: 10px;">
-          <label>Tipo de Saída:</label><br>
+          <label>Forma de Pagamento:</label><br>
           <select v-model="form.TipoSaida" required style="width: 100%; padding: 6px;">
             <option disabled value="">Selecione uma opção</option>
             <option value="CARTAO_CREDITO">Cartão de crédito</option>
@@ -199,9 +199,9 @@
       ehBoleto() {
         return this.form.TipoSaida === 'BOLETO';
       },
-      // Débito em conta, os dois PIX e o boleto mostram o select de conta bancária (sempre obrigatória)
+      // Débito em conta, os dois PIX  mostram o select de conta bancária (sempre obrigatória)
       ehConta() {
-        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao || this.ehBoleto;
+        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao ;
       },
 
       // Planos válidos (ignora registros com código fora do padrão 00 / 00.00 / 00.00.00)

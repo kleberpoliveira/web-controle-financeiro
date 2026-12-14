@@ -35,11 +35,12 @@ namespace ApiControleFinanceiro.Controllers.Saidas
 
             // PIX, boleto e débito em conta criam um movimento na conta bancária para cada parcela
             bool gravaMovimento = p.TipoSaida == TipoSaida.PIX
-                               || p.TipoSaida == TipoSaida.DEBITO_EM_CONTA
-                               || p.TipoSaida == TipoSaida.BOLETO;
+                               || p.TipoSaida == TipoSaida.DEBITO_EM_CONTA ;
 
             // PIX lançado com a data de hoje: movimento com a data de hoje e conciliado
             bool pagoHoje = p.TipoSaida == TipoSaida.PIX && p.PixHoje;
+
+            bool ehBoleto = p.TipoSaida == TipoSaida.BOLETO ? true : false;
 
             string tipoOperacao = p.TipoSaida switch
             {
@@ -93,11 +94,12 @@ namespace ApiControleFinanceiro.Controllers.Saidas
             {
                 // 1) Cabeçalho da compra
                 int idCab = tsql.ExecuteScalar<int>(Comando(@"
-                    insert into cf_cab (data, descricao, total)
-                    values (@data, @descricao, @total);
+                    insert into cf_cab (data, descricao, total, ind_boleto)
+                    values (@data, @descricao, @total, @ind_boleto);
                     select cast(scope_identity() as int);",
                     TSQL.Par("@data", dataCompra),
                     TSQL.Par("@descricao", p.Descricao.Trim()),
+                    TSQL.Par("@ind_boleto", ehBoleto),
                     TSQL.Par("@total", total)));
 
                 // 2) Parcelas
@@ -106,9 +108,21 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                     decimal valor = valores[numero - 1];
 
                     // No cartão o vencimento respeita o fechamento; nos demais é sempre dia 10 do mês seguinte
-                    DateTime vencimento = ehCartao
-                        ? SaidasCalculo.VencimentoCartao(dataCompra, diaFechamento, numero)
-                        : SaidasCalculo.VencimentoPadrao(dataCompra, numero);
+                    // Cartão respeita o fechamento; PIX a Vista (pago hoje) vence hoje;
+                    // os demais são sempre dia 10 do mês seguinte
+                    DateTime vencimento;
+                    if (ehCartao)
+                    {
+                        vencimento = SaidasCalculo.VencimentoCartao(dataCompra, diaFechamento, numero);
+                    }
+                    else if (pagoHoje)
+                    {
+                        vencimento = DateTime.Today;
+                    }
+                    else
+                    {
+                        vencimento = SaidasCalculo.VencimentoPadrao(dataCompra, numero);
+                    }
 
                     // Movimento na conta bancária (PIX e débito em conta), um por parcela
                     int? idMovto = null;
@@ -241,14 +255,7 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                     {
                         throw new RegraNegocioException("PIX lançado com a data de hoje só pode ter 1 parcela.");
                     }
-                    break;
-
-                case TipoSaida.BOLETO:
-                    if (p.IdContaBancaria == null)
-                    {
-                        throw new RegraNegocioException("Selecione a conta bancária para o boleto.");
-                    }
-                    break;
+                    break; 
             }
         }
     }
