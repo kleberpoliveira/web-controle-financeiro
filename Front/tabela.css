@@ -1,53 +1,47 @@
-/* /css/tabela.css */
+/* /css/tabela_excel.css */
 
-/* ==========================================================
-   PALETA DE CORES (para trocar o visual, altere só este bloco)
-   ========================================================== */
-/* Paleta 2 · Azul corporativo */
-/* Paleta 3 · Verde financeiro */
 :root {
-    --tab-cabecalho-fundo: #1b4332;
-    --tab-cabecalho-texto: #ffffff;
-    --tab-cabecalho-borda: rgba(255, 255, 255, 0.25);
-    --tab-borda: #c7dccb;
-    --tab-grupo-fundo: #d8f3dc;
-    --tab-grupo-texto: #1b4332;
-    --tab-item-fundo: #ffffff;
-    --tab-item-texto: #1f2933;
-    --tab-item-hover: #f1faf3;
+    /* Linhas de itens: cinza escuro uniforme */
+    --tab-item-fundo: #2b2b2b;
+    --tab-item-texto: #f2f2f2;
+    --tab-item-hover: #000000;
+
+    /* Linhas de grupo (CARTAO, PIX, BOLETO...): cinza claro */
+    --tab-grupo-fundo: #4a4a4a;
+    --tab-grupo-texto: #ffffff;
+
+    /* Borda preta entre as linhas */
+    --tab-borda: #000000;
 }
 
 .tabela-financeira {
-    width: 100%;
     border-collapse: collapse;
-    margin-top: 20px;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
-    background-color: #ffffff;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-    border-radius: 6px;
+    border-spacing: 0;
+    table-layout: auto;
+    width: auto;
 }
 
-/* Garante bordas limpas em todas as células de cabeçalho e dados */
-.tabela-financeira th, 
-.tabela-financeira td {
+/* Linhas de itens */
+.tabela-financeira .linha-item td {
+    background-color: var(--tab-item-fundo) !important;
+    color: var(--tab-item-texto);
     border: 1px solid var(--tab-borda);
-    padding: 10px 15px;
 }
 
-
-/* ==========================================================
-   [PARTE 1] CABEÇALHO PRINCIPAL (Anos e Meses)
-   ========================================================== */
-.tabela-financeira th {
-    background-color: var(--tab-cabecalho-fundo) !important;
-    color: var(--tab-cabecalho-texto) !important;
-    font-weight: 600;
-    border: 1px solid var(--tab-cabecalho-borda);
-    padding: 10px 15px;
+/* Hover */
+.tabela-financeira .linha-item:hover td {
+    background-color: var(--tab-item-hover) !important;
 }
 
-/* Tamanho fixo de 350px para a coluna de descrição */
+/* Linhas de grupo */
+.tabela-financeira .linha-grupo,
+.tabela-financeira .linha-grupo td {
+    background-color: var(--tab-grupo-fundo) !important;
+    color: var(--tab-grupo-texto) !important;
+    border: 1px solid var(--tab-borda);
+}
+
+/* Coluna de descrição */
 .coluna-descricao {
     width: 350px;
     min-width: 350px;
@@ -57,41 +51,36 @@
     white-space: nowrap;
 }
 
-/* Tamanho fixo de 110px para todas as colunas de valores */
-.coluna-valor {
-    width: 110px;
-    min-width: 110px;
-    max-width: 110px;
-    text-align: right;
-    white-space: nowrap;
+/* Cabeçalho no estilo escuro com grade preta */
+.tabela-financeira thead th {
+    background-color: #1f1f1f !important;
+    color: #f2f2f2 !important;
+    border: 1px solid #000000 !important;
+    vertical-align: middle;
+    padding: 8px 10px;
 }
 
-
-/* ==========================================================
-   [PARTE 3] LINHAS DE CABEÇALHO DO GRUPO (Agrupadores)
-   ========================================================== */
-.linha-grupo {
-    background-color: var(--tab-grupo-fundo) !important;
-    color: var(--tab-grupo-texto) !important;
+/* Anos (2026, 2027) e meses */
+.tabela-financeira thead tr:first-child th {
+    background-color: #181818 !important;
     font-weight: bold;
+    text-align: center;
 }
 
-.linha-grupo td {
-    padding: 10px 15px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+.tabela-financeira thead tr:last-child th {
+    text-align: center;
+    font-size: 12px;
 }
 
-
-/* ==========================================================
-   [PARTE 2] LINHAS DE ITENS (Fundo e texto das linhas de dados)
-   ========================================================== */
-.linha-item td {
-    background-color: var(--tab-item-fundo);
-    color: var(--tab-item-texto);
+/* Mantém a coluna de descrição alinhada à esquerda no cabeçalho */
+.tabela-financeira thead th.coluna-descricao {
+    text-align: left;
 }
 
-/* Efeito ao passar o mouse nas linhas de itens */
-.linha-item:hover td {
-    background-color: var(--tab-item-hover);
+/* Largura igual para todas as colunas de meses (2ª coluna em diante) */
+.tabela-financeira thead tr:last-child th:not(:first-child),
+.tabela-financeira .linha-item td:not(:first-child) {
+    width: 130px !important;
+    min-width: 130px !important;
+    max-width: 130px !important;
 }

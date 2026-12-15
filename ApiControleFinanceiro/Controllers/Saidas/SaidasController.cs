@@ -87,11 +87,11 @@ namespace ApiControleFinanceiro.Controllers.Saidas
             }
 
             decimal total = Math.Round(p.Total, 2);
-            List<decimal> valores = SaidasCalculo.DividirValor(total, p.QtdParcelas);
+            List<decimal> valores = SaidasCalculo.DividirValor(total, p.QtdParcelas); 
 
-            // Tudo numa transação: se algo falhar antes do Close(), nada é gravado
+            // Tudo numa transação: se algo falhar antes do Close(), nada é gravado 
             using (TSQL tsql = new TSQL(conexao, true, true))
-            {
+            { 
                 // 1) Cabeçalho da compra
                 int idCab = tsql.ExecuteScalar<int>(Comando(@"
                     insert into cf_cab (data, descricao, total, ind_boleto)
@@ -99,9 +99,9 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                     select cast(scope_identity() as int);",
                     TSQL.Par("@data", dataCompra),
                     TSQL.Par("@descricao", p.Descricao.Trim()),
-                    TSQL.Par("@ind_boleto", ehBoleto),
+                    TSQL.Par("@ind_boleto", ehBoleto), 
                     TSQL.Par("@total", total)));
-
+                       
                 // 2) Parcelas
                 for (int numero = 1; numero <= p.QtdParcelas; numero++)
                 {

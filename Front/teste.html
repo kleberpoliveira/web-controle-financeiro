@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="tabela.css">
-    
+     
     <!-- Vue 3 via CDN -->
     <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
     
@@ -50,7 +50,7 @@
                         <tr>
                             <!-- A coluna de descrição ocupa as 2 linhas de altura -->
                             <th rowspan="2" class="coluna-descricao" style="text-align: left;">
-                                descricao
+                                 
                             </th>
                             
                             <!-- Agrupa as colunas por Ano dinamicamente -->
@@ -62,7 +62,7 @@
                         <!-- LINHA 2: MESES (Nomes Abreviados) -->
                         <tr>
                             <template v-for="(mesesDoAno, ano) in anosAgrupados">
-                                <th v-for="coluna in mesesDoAno" :key="coluna" class="coluna-valor" style="text-align: right;">
+                                <th v-for="coluna in mesesDoAno" :key="coluna" class="coluna-valor" style="text-align: center;">
                                     {{ formatarNomeMes(coluna) }}
                                 </th>
                             </template>
@@ -70,25 +70,25 @@
                     </thead>
                     
                     <tbody>
+                      
                         <!-- Loop pelos grupos gerados dinamicamente -->
                         <template v-for="(grupo, nomeGrupo) in dadosAgrupados" :key="nomeGrupo">
-                            
+                              
                             <!-- Barra de Título do Grupo (Oculta se o grupo for 'CARTÃO') -->
                             <tr  class="linha-grupo">
-                                <td :colspan="totalColunas">
+                                <td :colspan="totalColunas" style="font-size: smaller  !important ;">
                                     {{ nomeGrupo }}
                                 </td>
-                            </tr>
-
+                            </tr> 
                             <!-- Itens dentro do grupo -->
                             <tr v-for="(linha, index) in grupo" :key="index" class="linha-item">
                                 <!-- Coluna Descrição -->
-                                <td class="coluna-descricao" style="text-align: left;">
+                                <td class="coluna-descricao" style="text-align: left; font-size:smaller !important ;">
                                     {{ linha.descricao || linha.Descricao || '-' }}
                                 </td>
 
                                 <!-- Colunas de Valores Dinâmicos alinhadas aos meses -->
-                                <td v-for="coluna in colunasValores" :key="coluna" class="coluna-valor" style="text-align: right;">
+                                <td v-for="coluna in colunasValores" :key="coluna" class="coluna-valor" style="text-align: right; font-size:smaller !important ;">
                                     {{ linha[coluna] !== null && linha[coluna] !== undefined ? 
                                        ((typeof linha[coluna] === 'number' || (!isNaN(linha[coluna]) && linha[coluna] !== '' && typeof linha[coluna] !== 'boolean')) ? Utils.formatarValor(linha[coluna]) : linha[coluna]) : '0,00' }}
                                 </td>
