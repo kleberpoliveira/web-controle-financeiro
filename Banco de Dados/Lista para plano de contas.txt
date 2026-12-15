@@ -1,0 +1,75 @@
+01 - Entradas
+0101 - Folha de Pagamento
+  010101 - Salário
+  010102 - Férias
+  010103 - Décimo terceiro
+  010104 - PPR
+  010105 - Vale Alimentação
+0102 - Extras
+  010201 - Caronas BlaBlaCar
+  010202 - Extras Pai/Mãe
+  010203 - Extras diversos
+0103 - Depósitos Pai
+  010301 - Depósitos Pai
+0104 - Créditos Financeiros
+  010401 - Credito Parcelamento
+  010402 - Retorno Cripto Moeda
+  010403 - Retorno Poupança Diversas
+  010404 - Outros
+02 - Saídas
+0201 - Moradia
+  020101 - Aluguel
+  020102 - Luz
+0202 - Mercado
+  020201 - Alimentação
+  020202 - Almoço
+  020203 - Mercado Bobiça
+0203 - Saúde
+  020301 - Plano de Saúde
+  020302 - Farmácia
+  020303 - Exames
+  020304 - Consultas 
+0204 - Carro
+  020401 - Gasolina
+  020402 - Manutenção
+  020403 - Seguro
+  020404 - Documento
+  020405 - Pedagio
+0205 - Pai
+  020501 - Pai 
+0206 - Lazer
+  020601 - Festa
+  020602 - Lanche Festa
+  020603 - Lanche
+  020604 - Café
+  020605 - Barsinho
+  020606 - Outros
+0207 - Compras
+  020701 - Compras diversas
+  020702 - Vestuário
+  020703 - Casa/Utensílios
+0208 - Doações
+  020801 - Doações
+0209 - Despesas Financeiras
+  020901 - Emprestimos
+  020902 - Emprestimo mãe
+  020903 - Parcelamento Fatura Cartão
+  020904 - Juros / Multas / Tarifas bancárias
+0210 - Sarah
+  021001 - Pensão
+  021002 - Materiais
+  021003 - Diversos
+  021004 - Presentes
+0211 - Serviços/Consumo
+  021101 - Telefone
+  021102 - Internet
+  021103 - NetFlix
+  021104 - Spotify 
+  021105 - Estacionamento 
+  021106 - Academia
+0212 - Investimentos
+  021201 - PREVISC
+  021202 - Cripto Moeda
+  021203 - Poupança Diversas
+  
+  
