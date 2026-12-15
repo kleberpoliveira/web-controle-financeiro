@@ -42,6 +42,7 @@ const AppHeader = {
             Relatórios ▼
           </button>
           <div class="dropdown-menu">
+            <a href="/relatorios/relatorio_geral.html" @click="closeMenus">Geral</a>
             <a href="/relatorios/movimentos_do_cartao.html" @click="closeMenus">Movimentos do Cartão</a>
             <a href="/relatorios/movimentos_da_conta.html" @click="closeMenus">Movimentos da conta corrente</a>
           </div>
