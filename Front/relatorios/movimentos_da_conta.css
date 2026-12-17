@@ -1,0 +1,94 @@
+/* Extrato bancário - estilo exclusivo de movimentos_da_conta.html */
+
+:root {
+    --ext-verde-escuro: #1f6f5c;   /* cabeçalho */
+    --ext-verde-borda:  #b2dfdb;   /* mesmo verde-água do menu */
+    --ext-zebra:        #f3faf9;
+    --ext-hover:        #dff3f0;
+    --ext-texto:        #23312f;
+    --ext-debito:       #b3261e;
+    --ext-credito:      #1b7f4b;
+}
+
+/* Moldura da tabela, com rolagem lateral em telas pequenas */
+.extrato-wrap {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--ext-verde-borda);
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.tabela-extrato {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+    color: var(--ext-texto);
+}
+
+/* Cabeçalho */
+.tabela-extrato thead th {
+    background-color: var(--ext-verde-escuro);
+    color: #ffffff;
+    padding: 11px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 2px solid #165648;
+}
+
+/* Linhas */
+.tabela-extrato tbody td {
+    padding: 9px 14px;
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--ext-verde-borda);
+}
+
+.tabela-extrato tbody tr:nth-child(even) td {
+    background-color: var(--ext-zebra);
+}
+
+.tabela-extrato tbody tr:hover td {
+    background-color: var(--ext-hover);
+}
+
+.tabela-extrato tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Colunas */
+.tabela-extrato .col-data      { text-align: center; white-space: nowrap; }
+.tabela-extrato .col-descricao { text-align: left; min-width: 350px; }
+.tabela-extrato .col-operacao  { text-align: left; white-space: nowrap; }
+.tabela-extrato .col-centro    { text-align: center; }
+
+.tabela-extrato .col-valor {
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Cor do valor: débito em vermelho, crédito em verde */
+.tabela-extrato .valor-debito  { color: var(--ext-debito); }
+.tabela-extrato .valor-credito { color: var(--ext-credito); }
+
+/* Etiquetas (D/C e Conciliado) */
+.selo {
+    display: inline-block;
+    min-width: 28px;
+    padding: 2px 9px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+}
+.selo-debito  { background: #fde7e5; color: var(--ext-debito); }
+.selo-credito { background: #d7f0e3; color: var(--ext-credito); }
+.selo-sim     { background: #d7f0e3; color: var(--ext-credito); }
+.selo-nao     { background: #eceff1; color: #5f6b6a; }

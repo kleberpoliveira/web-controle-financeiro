@@ -1,57 +1,284 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8"> 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="/css/style.css">
-  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/utils.js"></script>
-  <script src="/js/estrutura.js"></script>
-  <script>document.write(`<title>${TITULO_SITE}Rel. Movimentos da Conta</title>`);</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="movimentos_da_conta.css">
+     
+    <!-- Vue 3 via CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    
+    <!-- Scripts do Sistema -->
+    <script src="/js/config.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/rotas.js?v=8"></script>
+    <script src="/js/estrutura.js"></script>
+    
+    <script>document.write(`<title>${TITULO_SITE}Movimentos da Conta Corrente</title>`);</script>
+    
+    <style>
+        .conteudo-relatorio {
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        /* Campo Mês/Ano com os botões de avançar/voltar mês */
+        .mes-ano {
+            display: inline-flex;
+            align-items: stretch;
+            vertical-align: middle;
+        }
+        .mes-ano input {
+            width: 90px;
+            padding: 6px;
+            box-sizing: border-box;
+            height: 34px;
+        }
+        .mes-botoes {
+            display: inline-flex;
+            flex-direction: column;
+            margin-left: 2px;
+        }
+        .mes-botoes button {
+            flex: 1;
+            width: 24px;
+            padding: 0;
+            margin: 0;
+            font-size: 9px;
+            line-height: 1;
+            cursor: pointer;
+            background: #b2dfdb;
+            border: 1px solid #8cc9c3;
+            color: #1f6f5c;
+        }
+        .mes-botoes button:first-child { border-radius: 4px 4px 0 0; }
+        .mes-botoes button:last-child  { border-radius: 0 0 4px 4px; border-top: none; }
+        .mes-botoes button:hover       { background: #9fd3ce; }
+    </style>
 </head>
 <body>
 
 <div id="app">
-  <app-header></app-header>
-  <main>
-    <div>   
-      <h2>Rel. Movimentos da Conta</h2> 
-      <button @click="buscarDados">
-        {{ dados ? 'Recarregar dados' : 'Buscar dados do backend' }}
-      </button>
-      <div v-if="dados && dados.mensagem">
-          <h3>{{ dados.mensagem }}</h3>
-      </div>
-    </div>
-  </main>
-  <app-footer></app-footer> 
+    <app-header></app-header>
+    
+    <main>
+        <div class="conteudo-relatorio"> 
+
+            <div class="form-group">
+                <label for="selectConta">Conta bancária:&nbsp;&nbsp;</label>
+                <select id="selectConta" v-model="idConta" style="padding: 6px; min-width: 250px;">
+                    <option disabled value="">Selecione uma opção</option>
+                    <option v-for="c in contas" :key="idDaConta(c)" :value="idDaConta(c)">
+                        {{ nomeDaConta(c) }}
+                    </option>
+                </select>&nbsp;&nbsp;
+
+                <label for="mesAnoInput">Mês/Ano:&nbsp;&nbsp;</label>
+                <span class="mes-ano">
+                    <input type="text" id="mesAnoInput" :value="filtroMesAno" @input="mascaraMesAno" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" />
+                    <span class="mes-botoes">
+                        <button type="button" @click="mudarMes(1)" title="Próximo mês">▲</button>
+                        <button type="button" @click="mudarMes(-1)" title="Mês anterior">▼</button>
+                    </span>
+                </span>&nbsp;&nbsp;
+
+                <button @click="buscarDados">OK</button>
+            </div>
+
+            <hr>
+
+            <div v-if="dadosTabela && dadosTabela.length > 0" class="extrato-wrap"> 
+                <table class="tabela-extrato">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Descrição</th>
+                            <th>Operação</th>
+                            <th>Valor</th>
+                            <th>D/C</th>
+                            <th>Conciliado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(linha, index) in dadosTabela" :key="index">
+                            <td class="col-data">{{ formatarData(linha.data) }}</td>
+                            <td class="col-descricao">{{ linha.descricao_movimento || '-' }}</td>
+                            <td class="col-operacao">{{ linha.tipo_opercao || '-' }}</td>
+                            <td class="col-valor" :class="linha.tipo_movimento === 'C' ? 'valor-credito' : 'valor-debito'">
+                                {{ Utils.formatarValor(linha.valor) }}
+                            </td>
+                            <td class="col-centro">
+                                <span class="selo" :class="linha.tipo_movimento === 'C' ? 'selo-credito' : 'selo-debito'">
+                                    {{ linha.tipo_movimento }}
+                                </span>
+                            </td>
+                            <td class="col-centro">
+                                <span class="selo" :class="linha.conciliado === 'Sim' ? 'selo-sim' : 'selo-nao'">
+                                    {{ linha.conciliado }}
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p v-else-if="carregando">Carregando dados...</p>
+            <p v-else-if="consultou">Nenhum movimento encontrado para esta conta neste mês.</p>
+            <p v-else>Selecione a conta, informe o mês/ano e clique em OK.</p>
+        </div> 
+    </main>
+    
+    <app-footer></app-footer> 
+
+    <!-- Modal global de erros (usa Utils.modalState) -->
+    <app-modal 
+        :visivel="Utils.modalState.visivel" 
+        :mensagem="Utils.modalState.mensagem" 
+        @fechar="Utils.fecharModal()">
+    </app-modal>
 </div>
 
 <script>
-  const { createApp } = Vue;
- 
+    const { createApp } = Vue;
 
-const app = createApp({
-  data() {
-    return {
-      dados: null
+    // Conta que já vem selecionada ao abrir a página (id_conta_bancaria)
+    const ID_CONTA_PADRAO = 1;
+
+    // Mês/ano atual no formato MM/AAAA
+    const mesAnoAtual = () => {
+        const hoje = new Date();
+        return String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
     };
-  }, 
-  methods: {
-    async buscarDados() {
-	  this.carregando = true;
-	  try {
-		this.dados = await Utils.apiFetch('/home');
-	  } finally {
-		this.carregando = false;
-	  }
-	}
-  }
-});
-app.component('app-header', AppHeader);
-app.component('app-footer', AppFooter);
-app.mount('#app');
+
+    const app = createApp({
+        data() {
+            return {
+                contas: [],
+                idConta: '',
+                filtroMesAno: mesAnoAtual(),
+                dadosTabela: [],
+                carregando: false,
+                consultou: false
+            };
+        },
+        methods: {
+            // Aceitam o nome do campo em maiúsculas ou minúsculas, conforme vier do banco
+            idDaConta(c)   { return c.ID_CONTA_BANCARIA ?? c.id_conta_bancaria; },
+            nomeDaConta(c) { return c.DESCRICAO ?? c.descricao; },
+
+            // Converte '2026-12-14T00:00:00' para '14/12/2026' (sem usar Date, para não mudar o dia por fuso horário)
+            formatarData(valor) {
+                if (!valor) return '';
+                const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor));
+                return m ? `${m[3]}/${m[2]}/${m[1]}` : valor;
+            },
+
+            // Máscara de mês/ano: insere a barra automaticamente enquanto digita (MM/AAAA)
+            mascaraMesAno(e) {
+                const digitos = e.target.value.replace(/\D/g, '').slice(0, 6);
+                const apagando = e.inputType && e.inputType.startsWith('delete');
+
+                let v = digitos.slice(0, 2);
+                if (digitos.length > 2) v += '/' + digitos.slice(2);
+
+                // Coloca a barra logo depois do mês (só quando está digitando, não apagando)
+                if (!apagando && digitos.length === 2) v += '/';
+
+                this.filtroMesAno = v;
+                e.target.value = v;
+            },
+
+            // Converte 'MM/AAAA' em { mes, ano }. Devolve null se não for válido.
+            lerMesAno(texto) {
+                const m = /^(\d{2})\/(\d{4})$/.exec(texto || '');
+                if (!m) return null;
+
+                const mes = parseInt(m[1], 10);
+                const ano = parseInt(m[2], 10);
+                if (mes < 1 || mes > 12 || ano < 2000 || ano > 2100) return null;
+
+                return { mes, ano };
+            },
+
+            // Avança (+1) ou volta (-1) um mês, virando o ano quando preciso (12/2026 -> 01/2027 e vice-versa).
+            // Se o campo estiver vazio ou inválido, parte do mês atual.
+            mudarMes(delta) {
+                const base = this.lerMesAno(this.filtroMesAno) || this.lerMesAno(mesAnoAtual());
+
+                const total = base.ano * 12 + (base.mes - 1) + delta;
+                const novoAno = Math.floor(total / 12);
+                const novoMes = (total % 12) + 1;
+
+                if (novoAno < 2000 || novoAno > 2100) return;
+
+                this.filtroMesAno = String(novoMes).padStart(2, '0') + '/' + novoAno;
+            },
+
+            async buscarContas() {
+                try {
+                    const resposta = await Rotas.conta_bancaria.listar();
+                    this.contas = Array.isArray(resposta) ? resposta : [];
+
+                    // Já deixa a conta padrão selecionada, se ela existir na lista
+                    const contaPadrao = this.contas.find(c => Number(this.idDaConta(c)) === ID_CONTA_PADRAO);
+                    if (contaPadrao && !this.idConta) {
+                        this.idConta = this.idDaConta(contaPadrao);
+                    }
+                } catch (erro) {
+                    // O Utils.apiFetch já exibe o modal global com a mensagem do erro
+                    console.error("Erro ao buscar contas bancárias:", erro);
+                    this.contas = [];
+                }
+            },
+
+            async buscarDados() {
+                if (!this.idConta) {
+                    Utils.exibirModal("Selecione a conta bancária antes de consultar.");
+                    return;
+                }
+
+                const periodo = this.lerMesAno(this.filtroMesAno);
+                if (!periodo) {
+                    Utils.exibirModal("Mês/ano inválido. Use o padrão MM/AAAA.");
+                    return;
+                }
+
+                this.carregando = true;
+                this.consultou = false;
+                this.dadosTabela = [];
+
+                try {
+                    const payload = {
+                        IdContaBancaria: this.idConta,
+                        Mes: periodo.mes,
+                        Ano: periodo.ano
+                    };
+
+                    this.dadosTabela = await Rotas.relatorios.movimentosDaConta(payload);
+                    this.consultou = true;
+
+                } catch (erro) {
+                    console.error("Erro ao buscar movimentos:", erro);
+                } finally {
+                    this.carregando = false;
+                }
+            }
+        },
+        mounted() {
+            this.buscarContas();
+        }
+    });
+
+    app.config.globalProperties.Utils = Utils;
+
+    app.component('app-header', AppHeader);
+    app.component('app-footer', AppFooter);
+    app.component('app-modal', AppModal);
+
+    app.mount('#app');
 </script>
 </body>
 </html>

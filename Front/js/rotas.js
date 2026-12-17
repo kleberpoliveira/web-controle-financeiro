@@ -31,6 +31,10 @@ const Rotas = {
     relatorios: {
         async geral(payload) {
             return await Utils.postJson('/geral', payload);
+        },
+       
+        async movimentosDaConta(payload) {
+            return await Utils.postJson('/movimentosdaconta', payload);
         }
     }
 

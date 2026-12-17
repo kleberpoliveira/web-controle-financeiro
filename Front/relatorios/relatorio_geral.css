@@ -1,0 +1,103 @@
+/* /relatorios/tabela2.css - tema verde do relatório geral */
+
+:root {
+    /* Cabeçalho (anos e meses): verde mais escuro que o das barras de grupo */
+    --t2-cab-ano:        #0f3d31;
+    --t2-cab-mes:        #14503f;
+    --t2-cab-texto:      #ffffff;
+    --t2-cab-borda:      #0b2d24;
+
+    /* Barras de grupo (CARTÃO, PIX, BOLETO...): mesmo verde do extrato */
+    --t2-grupo-fundo:    #1f6f5c;
+    --t2-grupo-texto:    #ffffff;
+
+    /* Linhas de dados: zebrado */
+    --t2-item-fundo:     #ffffff;
+    --t2-item-zebra:     #f3faf9;
+    --t2-item-hover:     #dff3f0;
+    --t2-item-texto:     #23312f;
+
+    /* Bordas finas no verde-água do menu */
+    --t2-borda:          #b2dfdb;
+}
+
+.tabela-financeira {
+    border-collapse: collapse;
+    border-spacing: 0;
+    table-layout: auto;
+    width: auto;
+}
+
+/* Linhas de dados (zebrado) */
+.tabela-financeira .linha-item td {
+    background-color: var(--t2-item-fundo) !important;
+    color: var(--t2-item-texto);
+    border: 1px solid var(--t2-borda);
+}
+
+.tabela-financeira tbody tr:nth-child(even).linha-item td {
+    background-color: var(--t2-item-zebra) !important;
+}
+
+/* Hover */
+.tabela-financeira .linha-item:hover td {
+    background-color: var(--t2-item-hover) !important;
+}
+
+/* Barras de grupo */
+.tabela-financeira .linha-grupo,
+.tabela-financeira .linha-grupo td {
+    background-color: var(--t2-grupo-fundo) !important;
+    color: var(--t2-grupo-texto) !important;
+    border: 1px solid var(--t2-grupo-fundo);
+}
+
+/* Coluna de descrição */
+.coluna-descricao {
+    width: 350px;
+    min-width: 350px;
+    max-width: 350px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Cabeçalho */
+.tabela-financeira thead th {
+    background-color: var(--t2-cab-mes) !important;
+    color: var(--t2-cab-texto) !important;
+    border: 1px solid var(--t2-cab-borda) !important;
+    vertical-align: middle;
+    padding: 8px 10px;
+}
+
+/* Linha dos anos (2026, 2027) e a célula do canto: o verde mais escuro */
+.tabela-financeira thead tr:first-child th {
+    background-color: var(--t2-cab-ano) !important;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Linha dos meses */
+.tabela-financeira thead tr:last-child th {
+    text-align: center;
+    font-size: 12px;
+}
+
+/* Mantém a coluna de descrição alinhada à esquerda no cabeçalho */
+.tabela-financeira thead th.coluna-descricao {
+    text-align: left;
+}
+
+/* Valores alinhados com algarismos de mesma largura */
+.tabela-financeira .coluna-valor {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Largura igual para todas as colunas de meses (2ª coluna em diante) */
+.tabela-financeira thead tr:last-child th:not(:first-child),
+.tabela-financeira .linha-item td:not(:first-child) {
+    width: 130px !important;
+    min-width: 130px !important;
+    max-width: 130px !important;
+}
