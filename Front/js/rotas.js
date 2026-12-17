@@ -1,10 +1,7 @@
 const Rotas = {
 
     home: {
-        get: () => '/home',
-        async post(payload) {
-            return await Utils.postJson('/home', payload);
-        }
+        get: () => '/home' 
     },
 
     plano_conta: {
@@ -28,6 +25,12 @@ const Rotas = {
     saida: {
         async lancarSaidas(payload) {
             return await Utils.postJson('/saidas/lancarsaidas', payload);
+        }
+    },
+    
+    relatorios: {
+        async geral(payload) {
+            return await Utils.postJson('/geral', payload);
         }
     }
 

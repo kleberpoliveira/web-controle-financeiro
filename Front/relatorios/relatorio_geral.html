@@ -12,7 +12,7 @@
     <!-- Scripts do Sistema -->
     <script src="/js/config.js"></script>
     <script src="/js/utils.js"></script>
-    <script src="/js/rotas.js"></script>
+    <script src="/js/rotas.js?v=7"></script>
     <script src="/js/estrutura.js"></script>
     
     <script>document.write(`<title>${TITULO_SITE}Relatório Dinâmico</title>`);</script>
@@ -235,7 +235,7 @@
                         Data: dataIso
                     };
 
-                    this.dadosTabela = await Rotas.home.post(payload);
+                    this.dadosTabela = await Rotas.relatorios.geral(payload);
 
                 } catch (erro) {
                     console.error("Erro ao buscar dados:", erro);
