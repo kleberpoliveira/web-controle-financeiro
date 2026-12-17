@@ -1,21 +1,25 @@
-/* /relatorios/tabela2.css - tema verde do relatório geral */
+/* /relatorios/relatorio_geral.css - tema verde do relatório geral */
 
 :root {
-    /* Cabeçalho (anos e meses): verde mais escuro que o das barras de grupo */
+    /* Cabeçalho (anos e meses): verde bem escuro */
     --t2-cab-ano:        #0f3d31;
     --t2-cab-mes:        #14503f;
     --t2-cab-texto:      #ffffff;
     --t2-cab-borda:      #0b2d24;
 
-    /* Barras de grupo (CARTÃO, PIX, BOLETO...): mesmo verde do extrato */
-    --t2-grupo-fundo:    #1f6f5c;
-    --t2-grupo-texto:    #ffffff;
+    /* Barras de grupo (CARTÃO, PIX, BOLETO...) */
+    --t2-grupo-fundo:    #ffffff;
+    --t2-grupo-texto:    #0f3d31;
+    --t2-grupo-borda:    #8fcfc7;
 
-    /* Linhas de dados: zebrado */
-    --t2-item-fundo:     #ffffff;
-    --t2-item-zebra:     #f3faf9;
-    --t2-item-hover:     #dff3f0;
+    /* Linhas de dados: zebrado com dois verdes claros (reinicia em cada grupo) */
+    --t2-item-fundo:     #f3faf9;
+    --t2-item-zebra:     #dff3f0;
     --t2-item-texto:     #23312f;
+
+    /* Hover */
+    --t2-item-hover:       #b2dfdb;
+    --t2-item-hover-texto: #23312f;
 
     /* Bordas finas no verde-água do menu */
     --t2-borda:          #b2dfdb;
@@ -28,31 +32,46 @@
     width: auto;
 }
 
-/* Linhas de dados (zebrado) */
+/* ---------- Linhas de dados ---------- */
+
+/* A cor de fundo vem da variável --fundo-linha, definida em cada linha (zebrado abaixo) */
+.tabela-financeira .linha-item {
+    --fundo-linha: var(--t2-item-fundo);
+}
+
 .tabela-financeira .linha-item td {
-    background-color: var(--t2-item-fundo) !important;
+    background-color: var(--fundo-linha) !important;
     color: var(--t2-item-texto);
     border: 1px solid var(--t2-borda);
 }
 
-.tabela-financeira tbody tr:nth-child(even).linha-item td {
-    background-color: var(--t2-item-zebra) !important;
+/* Zebrado que reinicia em cada grupo:
+   1º item do grupo = cor 1, 2º = cor 2, 3º = cor 1... (até 14 itens por grupo) */
+.tabela-financeira .linha-grupo + .linha-item + .linha-item,
+.tabela-financeira .linha-grupo + .linha-item + .linha-item + .linha-item + .linha-item,
+.tabela-financeira .linha-grupo + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item,
+.tabela-financeira .linha-grupo + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item,
+.tabela-financeira .linha-grupo + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item,
+.tabela-financeira .linha-grupo + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item,
+.tabela-financeira .linha-grupo + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item + .linha-item {
+    --fundo-linha: var(--t2-item-zebra);
 }
 
-/* Hover */
+/* Hover: sempre vence o zebrado (só troca o fundo da célula) */
 .tabela-financeira .linha-item:hover td {
     background-color: var(--t2-item-hover) !important;
+    color: var(--t2-item-hover-texto) !important;
 }
 
-/* Barras de grupo */
+/* ---------- Barras de grupo ---------- */
 .tabela-financeira .linha-grupo,
 .tabela-financeira .linha-grupo td {
     background-color: var(--t2-grupo-fundo) !important;
     color: var(--t2-grupo-texto) !important;
-    border: 1px solid var(--t2-grupo-fundo);
+    border: 1px solid var(--t2-grupo-borda);
 }
 
-/* Coluna de descrição */
+/* ---------- Coluna de descrição ---------- */
 .coluna-descricao {
     width: 350px;
     min-width: 350px;
@@ -62,7 +81,7 @@
     white-space: nowrap;
 }
 
-/* Cabeçalho */
+/* ---------- Cabeçalho ---------- */
 .tabela-financeira thead th {
     background-color: var(--t2-cab-mes) !important;
     color: var(--t2-cab-texto) !important;
@@ -100,4 +119,15 @@
     width: 130px !important;
     min-width: 130px !important;
     max-width: 130px !important;
+}
+
+/* Linha do grupo: tira a borda da própria linha (as pontas vinham dela) */
+.tabela-financeira tr.linha-grupo {
+    border: none !important;
+}
+
+/* Células do grupo: mantém só a borda de cima e de baixo */
+.tabela-financeira .linha-grupo td {
+    border-left: none !important;
+    border-right: none !important;
 }

@@ -33,6 +33,9 @@ namespace ApiControleFinanceiro.Controllers.Saidas
         // false = movimento na data de vencimento da parcela, não conciliado
         public bool PixHoje { get; set; }
 
-        public int QtdParcelas { get; set; }
+        public int QtdParcelas { get; set; }        
+
+        // Vencimento de cada parcela (DD/MM/AAAA). Usado em todos os tipos, exceto cartão de crédito e PIX a Vista
+        public List<string>? Vencimentos { get; set; }
     }
 }

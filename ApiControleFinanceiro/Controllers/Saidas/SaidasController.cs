@@ -19,6 +19,9 @@ namespace ApiControleFinanceiro.Controllers.Saidas
 
             ValidarCompra(jsonPar);
 
+            // Vencimentos informados na tela (null quando o tipo não usa: cartão e PIX a Vista)
+            List<DateTime>? vencimentos = LerVencimentos(jsonPar);
+
             // PIX a Vista (PIX lançado com a data de hoje): a data da saída é sempre hoje,
             // mesmo que o front envie outra data
             if (jsonPar.TipoSaida == TipoSaida.PIX && jsonPar.PixHoje)
@@ -26,10 +29,36 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                 dataConvertida = DateTime.Today;
             }
 
-            Gravar(jsonPar, dataConvertida);
+            Gravar(jsonPar, dataConvertida, vencimentos);
         }
 
-        private static void Gravar(SaidasParametros p, DateTime dataCompra)
+        // Converte os vencimentos digitados na tela. Cartão (calculado pelo fechamento) e PIX a Vista (vence hoje) não usam a lista.
+        private static List<DateTime>? LerVencimentos(SaidasParametros p)
+        {
+            if (p.TipoSaida == TipoSaida.CARTAO_CREDITO || (p.TipoSaida == TipoSaida.PIX && p.PixHoje))
+            {
+                return null;
+            }
+
+            if (p.Vencimentos == null || p.Vencimentos.Count != p.QtdParcelas)
+            {
+                throw new RegraNegocioException("Informe o vencimento de cada parcela.");
+            }
+
+            List<DateTime> lista = new List<DateTime>();
+            for (int i = 0; i < p.Vencimentos.Count; i++)
+            {
+                if (!DateTime.TryParseExact(p.Vencimentos[i], "dd/MM/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime venc))
+                {
+                    throw new RegraNegocioException($"Vencimento da parcela {i + 1} inválido. Use o padrão DD/MM/AAAA.");
+                }
+                lista.Add(venc);
+            }
+
+            return lista;
+        }
+
+        private static void Gravar(SaidasParametros p, DateTime dataCompra, List<DateTime>? vencimentos)
         {
             bool ehCartao = p.TipoSaida == TipoSaida.CARTAO_CREDITO;
 
@@ -107,9 +136,8 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                 {
                     decimal valor = valores[numero - 1];
 
-                    // No cartão o vencimento respeita o fechamento; nos demais é sempre dia 10 do mês seguinte
                     // Cartão respeita o fechamento; PIX a Vista (pago hoje) vence hoje;
-                    // os demais são sempre dia 10 do mês seguinte
+                    // os demais usam o vencimento informado na tela
                     DateTime vencimento;
                     if (ehCartao)
                     {
@@ -121,7 +149,7 @@ namespace ApiControleFinanceiro.Controllers.Saidas
                     }
                     else
                     {
-                        vencimento = SaidasCalculo.VencimentoPadrao(dataCompra, numero);
+                        vencimento = vencimentos![numero - 1];
                     }
 
                     // Movimento na conta bancária (PIX e débito em conta), um por parcela

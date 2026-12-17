@@ -8,7 +8,7 @@
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <script src="/js/config.js"></script>
   <script src="/js/utils.js"></script>
-  <script src="/js/rotas.js?v=6"></script>
+  <script src="/js/rotas.js?v=8"></script>
   <script src="/js/estrutura.js"></script>
 
   <script>document.write(`<title>${TITULO_SITE}Lançamentos</title>`);</script>
@@ -19,7 +19,7 @@
   <app-header></app-header>
   <main>
     <div>
-      <form id="form-saidas" @submit.prevent="salvarSaida" style="max-width: 400px; margin-top: 20px;">
+      <form id="form-saidas" @submit.prevent="salvarSaida" style="max-width: 420px; margin-top: 20px;">
         <h3>Lançar Saída</h3>
 
         <!-- 1. Data (bloqueada e fixa em hoje quando o tipo é "PIX a Vista") -->
@@ -46,7 +46,7 @@
           <input type="number" v-model.number="form.QtdParcelas" min="1" :disabled="ehPixAVista" required style="width: 100%; padding: 6px;">
         </div>
 
-        <!-- 5. Forma de Pagamento ( tipo de saída) (lista fixa) -->
+        <!-- 5. Forma de Pagamento (tipo de saída) (lista fixa) -->
         <div style="margin-bottom: 10px;">
           <label>Forma de Pagamento:</label><br>
           <select v-model="form.TipoSaida" required style="width: 100%; padding: 6px;">
@@ -71,7 +71,7 @@
           </select>
         </div>
 
-        <!-- 6. Conta bancária (débito em conta, PIX e boleto; sempre obrigatória) -->
+        <!-- 6. Conta bancária (débito em conta e PIX; sempre obrigatória) -->
         <div v-if="ehConta" style="margin-bottom: 10px;">
           <label>Conta Bancária:</label><br>
           <select v-model="form.IdContaBancaria" required style="width: 100%; padding: 6px;">
@@ -82,7 +82,27 @@
           </select>
         </div>
 
-        <!-- 7. Plano de contas (por último). É sempre Saída (02), então só há 2 níveis -->
+        <!-- 7. Vencimento de cada parcela (todos os tipos, menos cartão de crédito e PIX a Vista) -->
+        <!-- Vem preenchido automaticamente a partir da Data, mas cada vencimento pode ser editado -->
+        <div v-if="mostraVencimentos" style="margin-bottom: 10px;">
+          <label>Vencimento das parcelas:</label>
+
+          <!-- Troca o dia de todas as parcelas de uma vez (mantém o mês e o ano de cada uma) -->
+          <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px; margin-bottom: 6px;">
+            <span style="width: 80px;">Dia p/ todas</span>
+            <input type="number" min="1" max="31" v-model.number="form.DiaTodas" @keydown.enter.prevent="aplicarDiaATodas" placeholder="Dia" style="width: 60px; padding: 6px;">
+            <button type="button" @click="aplicarDiaATodas" style="padding: 6px 10px; cursor: pointer;">Aplicar a todas</button>
+          </div>
+
+          <div v-for="(v, i) in form.Vencimentos" :key="i" style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">
+            <span style="width: 80px;">Parcela {{ i + 1 }}</span>
+            <input type="text" :value="v" @input="mascaraVencimento($event, i)" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" required style="width: 110px; padding: 6px;">
+            <!-- Valor da parcela (somente leitura) -->
+            <input type="text" :value="valorParcela(i)" readonly tabindex="-1" style="width: 100px; padding: 6px; text-align: right; background-color: #f1f1f1;">
+          </div>
+        </div>
+
+        <!-- 8. Plano de contas (por último). É sempre Saída (02), então só há 2 níveis -->
         <!-- Grupo: ex. 02.01 - Moradia, 02.02 - Mercado... -->
         <div style="margin-bottom: 10px;">
           <label for="select-plano-grupo">Plano de Conta - Grupo:</label><br>
@@ -141,6 +161,11 @@
   // É sempre uma Saída: o nível 1 é fixo no código "02"
   const CODIGO_SAIDAS = '02';
 
+  // Máximo de parcelas para as quais a tela gera vencimentos automaticamente
+  const MAX_PARCELAS = 120;
+
+  const doisDigitos = (n) => String(n).padStart(2, '0');
+
   // Data de hoje no formato DD/MM/AAAA
   const hojeBR = () => new Date().toLocaleDateString('pt-BR', {
     day: '2-digit',
@@ -160,6 +185,53 @@
   // Ordena os planos pelo código
   const porCodigo = (a, b) => String(a.codigo).localeCompare(String(b.codigo));
 
+  // Máscara DD/MM/AAAA: devolve o texto com as barras (usada na data e nos vencimentos)
+  const aplicarMascaraData = (e) => {
+    const digitos = e.target.value.replace(/\D/g, '').slice(0, 8);
+    const apagando = e.inputType && e.inputType.startsWith('delete');
+
+    let v = digitos.slice(0, 2);
+    if (digitos.length > 2) v += '/' + digitos.slice(2, 4);
+    if (digitos.length > 4) v += '/' + digitos.slice(4);
+
+    // Coloca a barra logo depois do dia e do mês (só quando está digitando, não apagando)
+    if (!apagando && (digitos.length === 2 || digitos.length === 4)) v += '/';
+
+    return v;
+  };
+
+  // Converte 'DD/MM/AAAA' em { dia, mes, ano }. Devolve null se não for uma data real (ex.: 31/02/2026).
+  const lerData = (texto) => {
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(texto || '');
+    if (!m) return null;
+
+    const dia = parseInt(m[1], 10);
+    const mes = parseInt(m[2], 10);
+    const ano = parseInt(m[3], 10);
+
+    const d = new Date(ano, mes - 1, dia);
+    if (d.getFullYear() !== ano || d.getMonth() !== mes - 1 || d.getDate() !== dia) return null;
+
+    return { dia, mes, ano };
+  };
+
+  // Mesma data, n meses depois. Se o mês não tiver o dia, usa o último dia do mês
+  // (ex.: 31/01 + 1 = 28/02 ou 29/02; 31/01 + 2 = 31/03). Sempre parte da data original.
+  const somarMeses = (base, n) => {
+    const total = base.ano * 12 + (base.mes - 1) + n;
+    const ano = Math.floor(total / 12);
+    const mes0 = total % 12;
+    const ultimoDia = new Date(ano, mes0 + 1, 0).getDate();
+    const dia = Math.min(base.dia, ultimoDia);
+    return `${doisDigitos(dia)}/${doisDigitos(mes0 + 1)}/${ano}`;
+  };
+
+  // Mesmo mês e ano da data informada, trocando só o dia (se o mês não tiver o dia, usa o último)
+  const trocarDia = (data, dia) => {
+    const ultimoDia = new Date(data.ano, data.mes, 0).getDate();
+    return `${doisDigitos(Math.min(dia, ultimoDia))}/${doisDigitos(data.mes)}/${data.ano}`;
+  };
+
   const formVazio = () => ({
     Data: hojeBR(),
     Descricao: '',
@@ -167,7 +239,9 @@
     TipoSaida: '',   // valor da tela (inclui PIX_A_VISTA e PIX_PREVISAO)
     IdCartao: '',
     IdContaBancaria: '',
-    QtdParcelas: 1
+    QtdParcelas: 1,
+    Vencimentos: [], // um vencimento (DD/MM/AAAA) por parcela
+    DiaTodas: ''     // dia digitado para aplicar em todas as parcelas
   });
 
   const app = createApp({
@@ -199,9 +273,13 @@
       ehBoleto() {
         return this.form.TipoSaida === 'BOLETO';
       },
-      // Débito em conta, os dois PIX  mostram o select de conta bancária (sempre obrigatória)
+      // Débito em conta e os dois PIX mostram o select de conta bancária (sempre obrigatória)
       ehConta() {
-        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao ;
+        return this.form.TipoSaida === 'DEBITO_EM_CONTA' || this.ehPixAVista || this.ehPixPrevisao;
+      },
+      // Vencimento por parcela: todos os tipos, menos cartão de crédito (fechamento + dia 10) e PIX a Vista (vence hoje)
+      mostraVencimentos() {
+        return this.form.TipoSaida !== '' && !this.ehCartao && !this.ehPixAVista;
       },
 
       // Planos válidos (ignora registros com código fora do padrão 00 / 00.00 / 00.00.00)
@@ -220,10 +298,23 @@
         return this.planosValidos
           .filter(p => nivelDoCodigo(p.codigo) === 3 && String(p.codigo).startsWith(this.grupoSelecionado + '.'))
           .sort(porCodigo);
+      },
+
+      // Valor de cada parcela em centavos: divisão igual, a primeira parcela fica com a diferença
+      valoresParcelasCentavos() {
+        const qtd = this.form.Vencimentos.length;
+        const total = Number(this.form.Total);
+        if (qtd === 0 || !isFinite(total) || total <= 0) return [];
+
+        const centavos = Math.round(total * 100);
+        const base = Math.floor(centavos / qtd);
+        const lista = new Array(qtd).fill(base);
+        lista[0] = centavos - base * (qtd - 1);
+        return lista;
       }
     },
     watch: {
-      // Ao trocar o tipo de saída, limpa as seleções que dependem dele
+      // Ao trocar a forma de pagamento, limpa as seleções que dependem dela e refaz os vencimentos
       'form.TipoSaida'(tipo, tipoAnterior) {
         this.form.IdCartao = '';
 
@@ -237,6 +328,16 @@
           this.form.Data = hojeBR();
           this.form.QtdParcelas = 1;
         }
+
+        this.gerarVencimentos();
+      },
+      // Mudou a data: refaz todos os vencimentos a partir dela
+      'form.Data'() {
+        this.gerarVencimentos();
+      },
+      // Mudou a quantidade de parcelas: mantém os vencimentos existentes e só acrescenta ou remove os do final
+      'form.QtdParcelas'() {
+        this.ajustarQuantidadeVencimentos();
       },
       // Trocou o grupo: limpa o item
       grupoSelecionado() {
@@ -250,20 +351,87 @@
       idConta(cb)   { return cb.ID_CONTA_BANCARIA ?? cb.id_conta_bancaria; },
       nomeConta(cb) { return cb.DESCRICAO ?? cb.descricao; },
 
+      // Valor da parcela (índice 0 = parcela 1) formatado em reais
+      valorParcela(indice) {
+        const centavos = this.valoresParcelasCentavos[indice];
+        if (centavos === undefined) return '';
+        return (centavos / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      },
+
       // Máscara de data: insere as barras automaticamente enquanto digita
       mascaraData(e) {
-        const digitos = e.target.value.replace(/\D/g, '').slice(0, 8);
-        const apagando = e.inputType && e.inputType.startsWith('delete');
-
-        let v = digitos.slice(0, 2);
-        if (digitos.length > 2) v += '/' + digitos.slice(2, 4);
-        if (digitos.length > 4) v += '/' + digitos.slice(4);
-
-        // Coloca a barra logo depois do dia e do mês (só quando está digitando, não apagando)
-        if (!apagando && (digitos.length === 2 || digitos.length === 4)) v += '/';
-
+        const v = aplicarMascaraData(e);
         this.form.Data = v;
         e.target.value = v;
+      },
+
+      // Máscara do vencimento de uma parcela específica
+      mascaraVencimento(e, indice) {
+        const v = aplicarMascaraData(e);
+        this.form.Vencimentos[indice] = v;
+        e.target.value = v;
+      },
+
+      // Quantidade de parcelas como número inteiro válido (ou 0 se estiver vazia/inválida)
+      qtdParcelasValida() {
+        const q = Number(this.form.QtdParcelas);
+        return Number.isInteger(q) && q >= 1 ? Math.min(q, MAX_PARCELAS) : 0;
+      },
+
+      // Gera todos os vencimentos: a mesma data da compra, 1, 2, 3... meses depois
+      gerarVencimentos() {
+        const base = lerData(this.form.Data);
+        const qtd = this.qtdParcelasValida();
+
+        if (!this.mostraVencimentos || !base || qtd === 0) {
+          this.form.Vencimentos = [];
+          return;
+        }
+
+        const lista = [];
+        for (let n = 1; n <= qtd; n++) {
+          lista.push(somarMeses(base, n));
+        }
+        this.form.Vencimentos = lista;
+      },
+
+      // Ajusta só a quantidade, preservando o que já existe (inclusive vencimentos editados)
+      ajustarQuantidadeVencimentos() {
+        const base = lerData(this.form.Data);
+        const qtd = this.qtdParcelasValida();
+
+        if (!this.mostraVencimentos || !base || qtd === 0) {
+          this.form.Vencimentos = [];
+          return;
+        }
+
+        const lista = this.form.Vencimentos.slice(0, qtd);
+        for (let n = lista.length + 1; n <= qtd; n++) {
+          lista.push(somarMeses(base, n));
+        }
+        this.form.Vencimentos = lista;
+      },
+
+      // Troca o dia de todas as parcelas pelo dia digitado, mantendo o mês e o ano de cada uma.
+      // Se o mês não tiver o dia (ex.: 31 em abril), usa o último dia do mês.
+      aplicarDiaATodas() {
+        const dia = Number(this.form.DiaTodas);
+        if (!Number.isInteger(dia) || dia < 1 || dia > 31) {
+          Utils.exibirModal("Informe um dia entre 1 e 31.");
+          return;
+        }
+
+        const base = lerData(this.form.Data);
+        const lista = [];
+        for (let i = 0; i < this.form.Vencimentos.length; i++) {
+          // Usa o mês da parcela atual; se ela estiver inválida, volta para o mês padrão (data + i + 1 meses)
+          let data = lerData(this.form.Vencimentos[i]);
+          if (!data && base) {
+            data = lerData(somarMeses(base, i + 1));
+          }
+          lista.push(data ? trocarDia(data, dia) : this.form.Vencimentos[i]);
+        }
+        this.form.Vencimentos = lista;
       },
 
       async buscarDados() {
@@ -307,6 +475,20 @@
         }
       },
       async salvarSaida() {
+        // Confere os vencimentos digitados antes de enviar
+        if (this.mostraVencimentos) {
+          if (this.form.Vencimentos.length !== Number(this.form.QtdParcelas)) {
+            Utils.exibirModal("Informe o vencimento de cada parcela.");
+            return;
+          }
+          for (let i = 0; i < this.form.Vencimentos.length; i++) {
+            if (!lerData(this.form.Vencimentos[i])) {
+              Utils.exibirModal(`Vencimento da parcela ${i + 1} inválido. Use o padrão DD/MM/AAAA.`);
+              return;
+            }
+          }
+        }
+
         this.enviando = true;
         try {
           // Converte o tipo da tela para o que o back-end espera:
@@ -323,6 +505,8 @@
             IdContaBancaria: this.ehConta ? this.form.IdContaBancaria : null,
             PixHoje: this.ehPixAVista,
             QtdParcelas: this.ehPixAVista ? 1 : this.form.QtdParcelas,
+            // Cartão e PIX a Vista não enviam vencimentos (o back-end calcula)
+            Vencimentos: this.mostraVencimentos ? this.form.Vencimentos : null,
             IdPlanoConta: this.planoSelecionado
           };
           console.log("payload ", payload);
@@ -352,6 +536,7 @@
   app.component('app-header', AppHeader);
   app.component('app-footer', AppFooter);
   app.component('app-modal', AppModal);
+
   app.mount('#app');
 </script>
 </body>
