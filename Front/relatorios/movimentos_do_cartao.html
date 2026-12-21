@@ -1,57 +1,307 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8"> 
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" href="/css/style.css">
-  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="/js/config.js"></script>
-  <script src="/js/utils.js"></script>
-  <script src="/js/estrutura.js"></script>
-  <script>document.write(`<title>${TITULO_SITE}Rel. Movimentos do Cartão</title>`);</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="movimentos_do_cartao.css">
+
+    <!-- Vue 3 via CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+
+    <!-- Scripts do Sistema -->
+    <script src="/js/config.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/rotas.js?v=9"></script>
+    <script src="/js/estrutura.js"></script>
+
+    <script>document.write(`<title>${TITULO_SITE}Movimentos do Cartão</title>`);</script>
 </head>
 <body>
 
 <div id="app">
-  <app-header></app-header>
-  <main>
-    <div>   
-      <h2>Rel. Movimentos do Cartão</h2> 
-      <button @click="buscarDados">
-        {{ dados ? 'Recarregar dados' : 'Buscar dados do backend' }}
-      </button>
-      <div v-if="dados && dados.mensagem">
-          <h3>{{ dados.mensagem }}</h3>
-      </div>
-    </div>
-  </main>
-  <app-footer></app-footer> 
+    <app-header></app-header>
+
+    <main>
+        <div class="conteudo-relatorio">
+
+            <!-- Filtros: cartão e mês/ano de vencimento da fatura -->
+            <div class="form-group">
+                <label for="selectCartao">Cartão:&nbsp;&nbsp;</label>
+                <select id="selectCartao" v-model="idCartao" style="padding: 6px; min-width: 250px;">
+                    <option disabled value="">Selecione uma opção</option>
+                    <option v-for="c in cartoes" :key="idDoCartao(c)" :value="idDoCartao(c)">
+                        {{ nomeDoCartao(c) }}
+                    </option>
+                </select>&nbsp;&nbsp;
+
+                <label for="mesAnoInput">Vencimento da fatura (Mês/Ano):&nbsp;&nbsp;</label>
+                <span class="mes-ano">
+                    <input type="text" id="mesAnoInput" :value="filtroMesAno" @input="mascaraMesAno($event, 'filtroMesAno')" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" />
+                    <span class="mes-botoes">
+                        <button type="button" @click="mudarMes(1, 'filtroMesAno')" title="Próximo mês">▲</button>
+                        <button type="button" @click="mudarMes(-1, 'filtroMesAno')" title="Mês anterior">▼</button>
+                    </span>
+                </span>&nbsp;&nbsp;
+
+                <button @click="buscarDados">OK</button>
+            </div>
+
+            <hr>
+
+            <!-- Mover os itens marcados para a fatura que vence em outro mês -->
+            <div v-if="dadosTabela && dadosTabela.length > 0" class="barra-mover">
+                <span class="barra-contador">{{ selecionados.length }} item(ns) selecionado(s)</span>
+
+                <label for="destinoInput">Mover para a fatura com vencimento em (Mês/Ano):&nbsp;</label>
+                <span class="mes-ano">
+                    <input type="text" id="destinoInput" :value="destinoMesAno" @input="mascaraMesAno($event, 'destinoMesAno')" inputmode="numeric" maxlength="7" placeholder="MM/AAAA" />
+                    <span class="mes-botoes">
+                        <button type="button" @click="mudarMes(1, 'destinoMesAno')" title="Próximo mês">▲</button>
+                        <button type="button" @click="mudarMes(-1, 'destinoMesAno')" title="Mês anterior">▼</button>
+                    </span>
+                </span>&nbsp;&nbsp;
+
+                <button type="button" class="botao-mover" :disabled="selecionados.length === 0 || movendo" @click="moverSelecionados">
+                    {{ movendo ? 'Movendo...' : 'Mover selecionados' }}
+                </button>
+            </div>
+
+            <div v-if="dadosTabela && dadosTabela.length > 0" class="extrato-wrap">
+                <table class="tabela-extrato">
+                    <thead>
+                        <tr>
+                            <th class="col-check">
+                                <input type="checkbox" :checked="todosMarcados" @change="alternarTodos($event.target.checked)" title="Marcar/desmarcar todos" />
+                            </th>
+                            <th>Data</th>
+                            <th>Descrição</th>
+                            <th>Parcela</th>
+                            <th>Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="linha in dadosTabela" :key="linha.id_cf_parc" :class="{ 'linha-marcada': selecionados.includes(linha.id_cf_parc) }">
+                            <td class="col-check">
+                                <input type="checkbox" :value="linha.id_cf_parc" v-model="selecionados" />
+                            </td>
+                            <td class="col-data">{{ formatarData(linha.data) }}</td>
+                            <td class="col-descricao">{{ linha.descricao || '-' }}</td>
+                            <td class="col-centro">{{ linha.numero }}</td>
+                            <td class="col-valor">{{ Utils.formatarValor(linha.valor) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p v-else-if="carregando">Carregando dados...</p>
+            <p v-else-if="consultou">Nenhum item encontrado na fatura deste cartão com vencimento neste mês.</p>
+            <p v-else>Selecione o cartão, informe o mês/ano de vencimento da fatura e clique em OK.</p>
+        </div>
+    </main>
+
+    <app-footer></app-footer>
+
+    <!-- Modal global de erros (usa Utils.modalState) -->
+    <app-modal
+        :visivel="Utils.modalState.visivel"
+        :mensagem="Utils.modalState.mensagem"
+        @fechar="Utils.fecharModal()">
+    </app-modal>
 </div>
 
 <script>
-  const { createApp } = Vue;
- 
+    const { createApp } = Vue;
 
-const app = createApp({
-  data() {
-    return {
-      dados: null
+    // Mês/ano atual no formato MM/AAAA
+    const mesAnoAtual = () => {
+        const hoje = new Date();
+        return String(hoje.getMonth() + 1).padStart(2, '0') + '/' + hoje.getFullYear();
     };
-  }, 
-  methods: {
-    async buscarDados() {
-	  this.carregando = true;
-	  try {
-		this.dados = await Utils.apiFetch('/home');
-	  } finally {
-		this.carregando = false;
-	  }
-	}
-  }
-});
-app.component('app-header', AppHeader);
-app.component('app-footer', AppFooter);
-app.mount('#app');
+
+    // Converte 'MM/AAAA' em { mes, ano }. Devolve null se não for válido.
+    const lerMesAno = (texto) => {
+        const m = /^(\d{2})\/(\d{4})$/.exec(texto || '');
+        if (!m) return null;
+
+        const mes = parseInt(m[1], 10);
+        const ano = parseInt(m[2], 10);
+        if (mes < 1 || mes > 12 || ano < 2000 || ano > 2100) return null;
+
+        return { mes, ano };
+    };
+
+    // Soma (ou subtrai) meses de { mes, ano }, virando o ano quando preciso. Devolve 'MM/AAAA' ou null se sair de 2000-2100.
+    const deslocarMesAno = (periodo, delta) => {
+        const total = periodo.ano * 12 + (periodo.mes - 1) + delta;
+        const ano = Math.floor(total / 12);
+        const mes = (total % 12) + 1;
+
+        if (ano < 2000 || ano > 2100) return null;
+
+        return String(mes).padStart(2, '0') + '/' + ano;
+    };
+
+    const app = createApp({
+        data() {
+            return {
+                cartoes: [],
+                idCartao: '',
+                filtroMesAno: mesAnoAtual(),
+                destinoMesAno: deslocarMesAno(lerMesAno(mesAnoAtual()), 1),
+                dadosTabela: [],
+                selecionados: [],   // ids (id_cf_parc) das linhas marcadas
+                carregando: false,
+                consultou: false,
+                movendo: false
+            };
+        },
+        computed: {
+            todosMarcados() {
+                return this.dadosTabela.length > 0 && this.selecionados.length === this.dadosTabela.length;
+            }
+        },
+        methods: {
+            // Aceitam o nome do campo em maiúsculas ou minúsculas, conforme vier do banco
+            idDoCartao(c)   { return c.ID_CARTAO ?? c.id_cartao; },
+            nomeDoCartao(c) { return c.NOME ?? c.nome; },
+
+            // Converte '2026-12-14T00:00:00' para '14/12/2026' (sem usar Date, para não mudar o dia por fuso horário)
+            formatarData(valor) {
+                if (!valor) return '';
+                const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor));
+                return m ? `${m[3]}/${m[2]}/${m[1]}` : valor;
+            },
+
+            // Máscara de mês/ano: insere a barra automaticamente enquanto digita (MM/AAAA).
+            // "campo" é o nome do dado que recebe o texto (filtroMesAno ou destinoMesAno).
+            mascaraMesAno(e, campo) {
+                const digitos = e.target.value.replace(/\D/g, '').slice(0, 6);
+                const apagando = e.inputType && e.inputType.startsWith('delete');
+
+                let v = digitos.slice(0, 2);
+                if (digitos.length > 2) v += '/' + digitos.slice(2);
+
+                // Coloca a barra logo depois do mês (só quando está digitando, não apagando)
+                if (!apagando && digitos.length === 2) v += '/';
+
+                this[campo] = v;
+                e.target.value = v;
+            },
+
+            // Avança (+1) ou volta (-1) um mês no campo informado. Se estiver vazio ou inválido, parte do mês atual.
+            mudarMes(delta, campo) {
+                const base = lerMesAno(this[campo]) || lerMesAno(mesAnoAtual());
+                const novo = deslocarMesAno(base, delta);
+                if (novo) this[campo] = novo;
+            },
+
+            // Marca ou desmarca todas as linhas
+            alternarTodos(marcar) {
+                this.selecionados = marcar ? this.dadosTabela.map(l => l.id_cf_parc) : [];
+            },
+
+            async buscarCartoes() {
+                try {
+                    const resposta = await Rotas.cartao.listar();
+                    this.cartoes = Array.isArray(resposta) ? resposta : [];
+                } catch (erro) {
+                    // O Utils.apiFetch já exibe o modal global com a mensagem do erro
+                    console.error("Erro ao buscar cartões:", erro);
+                    this.cartoes = [];
+                }
+            },
+
+            async buscarDados() {
+                if (!this.idCartao) {
+                    Utils.exibirModal("Selecione o cartão antes de consultar.");
+                    return;
+                }
+
+                const periodo = lerMesAno(this.filtroMesAno);
+                if (!periodo) {
+                    Utils.exibirModal("Vencimento da fatura inválido. Use o padrão MM/AAAA.");
+                    return;
+                }
+
+                this.carregando = true;
+                this.consultou = false;
+                this.dadosTabela = [];
+                this.selecionados = [];
+
+                try {
+                    const payload = {
+                        IdCartao: this.idCartao,
+                        Mes: periodo.mes,
+                        Ano: periodo.ano
+                    };
+
+                    this.dadosTabela = await Rotas.relatorios.movimentosDoCartao(payload);
+                    this.consultou = true;
+
+                    // O destino sugerido é a fatura que vence no mês seguinte ao consultado
+                    const proximo = deslocarMesAno(periodo, 1);
+                    if (proximo) this.destinoMesAno = proximo;
+
+                } catch (erro) {
+                    console.error("Erro ao buscar a fatura:", erro);
+                } finally {
+                    this.carregando = false;
+                }
+            },
+
+            // Move os itens marcados para a fatura que vence no mês/ano de destino (a fatura é criada se não existir)
+            async moverSelecionados() {
+                if (this.selecionados.length === 0) {
+                    Utils.exibirModal("Marque ao menos um item para mover.");
+                    return;
+                }
+
+                const destino = lerMesAno(this.destinoMesAno);
+                if (!destino) {
+                    Utils.exibirModal("Vencimento da fatura de destino inválido. Use o padrão MM/AAAA.");
+                    return;
+                }
+
+                const qtd = this.selecionados.length;
+                if (!confirm(`Mover ${qtd} item(ns) para a fatura com vencimento em ${this.destinoMesAno}?`)) {
+                    return;
+                }
+
+                this.movendo = true;
+                try {
+                    await Rotas.cartao.moverParcelas({
+                        IdCartao: Number(this.idCartao),
+                        IdsParcelas: this.selecionados.map(Number),
+                        Mes: destino.mes,
+                        Ano: destino.ano
+                    });
+
+                    alert('Itens movidos com sucesso!');
+
+                    // Recarrega a fatura atual (os itens movidos saem da lista)
+                    await this.buscarDados();
+
+                } catch (erro) {
+                    // O Utils.apiFetch já exibe o modal global com a mensagem do erro
+                    console.error("Erro ao mover itens:", erro);
+                } finally {
+                    this.movendo = false;
+                }
+            }
+        },
+        mounted() {
+            this.buscarCartoes();
+        }
+    });
+
+    app.config.globalProperties.Utils = Utils;
+
+    app.component('app-header', AppHeader);
+    app.component('app-footer', AppFooter);
+    app.component('app-modal', AppModal);
+
+    app.mount('#app');
 </script>
 </body>
-</html>
+</html> 

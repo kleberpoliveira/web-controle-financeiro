@@ -13,6 +13,11 @@ const Rotas = {
     cartao: {
         async listar() {
             return await Utils.apiFetch('/cartao/listar');
+        },
+
+        // Move parcelas de cartão para a fatura de outro mês/ano
+        async moverParcelas(payload) {
+            return await Utils.postJson('/movimentosdocartao/moverparcelas', payload);
         }
     },
 
@@ -35,6 +40,10 @@ const Rotas = {
        
         async movimentosDaConta(payload) {
             return await Utils.postJson('/movimentosdaconta', payload);
+        },
+
+        async movimentosDoCartao(payload) {
+            return await Utils.postJson('/movimentosdocartao', payload);
         }
     }
 

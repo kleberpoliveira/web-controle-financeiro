@@ -1,0 +1,152 @@
+/* Fatura do cartão - estilo exclusivo de movimentos_do_cartao.html (mesmo visual do extrato da conta) */
+
+:root {
+    --ext-verde-escuro: #1f6f5c;   /* cabeçalho */
+    --ext-verde-borda:  #b2dfdb;   /* mesmo verde-água do menu */
+    --ext-zebra:        #f3faf9;
+    --ext-hover:        #dff3f0;
+    --ext-marcada:      #c9ebe6;   /* linha com o checkbox marcado */
+    --ext-texto:        #23312f;
+}
+
+.conteudo-relatorio {
+    padding: 20px;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+/* Campo Mês/Ano com os botões de avançar/voltar mês */
+.mes-ano {
+    display: inline-flex;
+    align-items: stretch;
+    vertical-align: middle;
+}
+.mes-ano input {
+    width: 90px;
+    padding: 6px;
+    box-sizing: border-box;
+    height: 34px;
+}
+.mes-botoes {
+    display: inline-flex;
+    flex-direction: column;
+    margin-left: 2px;
+}
+.mes-botoes button {
+    flex: 1;
+    width: 24px;
+    padding: 0;
+    margin: 0;
+    font-size: 9px;
+    line-height: 1;
+    cursor: pointer;
+    background: #b2dfdb;
+    border: 1px solid #8cc9c3;
+    color: #1f6f5c;
+}
+.mes-botoes button:first-child { border-radius: 4px 4px 0 0; }
+.mes-botoes button:last-child  { border-radius: 0 0 4px 4px; border-top: none; }
+.mes-botoes button:hover       { background: #9fd3ce; }
+
+/* Barra para mover os itens marcados para outra fatura */
+.barra-mover {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    background: var(--ext-zebra);
+    border: 1px solid var(--ext-verde-borda);
+    border-radius: 8px;
+    color: var(--ext-texto);
+}
+.barra-contador {
+    font-weight: 600;
+    margin-right: 16px;
+}
+.botao-mover {
+    padding: 7px 14px;
+    background: var(--ext-verde-escuro);
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.botao-mover:hover:not(:disabled) { background: #165648; }
+.botao-mover:disabled {
+    background: #9db8b2;
+    cursor: not-allowed;
+}
+
+/* Moldura da tabela, com rolagem lateral em telas pequenas */
+.extrato-wrap {
+    display: inline-block;
+    max-width: 100%;
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1px solid var(--ext-verde-borda);
+    border-radius: 8px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.tabela-extrato {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px;
+    color: var(--ext-texto);
+}
+
+/* Cabeçalho */
+.tabela-extrato thead th {
+    background-color: var(--ext-verde-escuro);
+    color: #ffffff;
+    padding: 11px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    border-bottom: 2px solid #165648;
+}
+
+/* Linhas */
+.tabela-extrato tbody td {
+    padding: 9px 14px;
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--ext-verde-borda);
+}
+
+.tabela-extrato tbody tr:nth-child(even) td {
+    background-color: var(--ext-zebra);
+}
+
+.tabela-extrato tbody tr:hover td {
+    background-color: var(--ext-hover);
+}
+
+/* Linha marcada (checkbox selecionado) */
+.tabela-extrato tbody tr.linha-marcada td {
+    background-color: var(--ext-marcada);
+}
+
+.tabela-extrato tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Colunas */
+.tabela-extrato .col-check     { width: 40px; text-align: center; }
+.tabela-extrato .col-check input { cursor: pointer; }
+.tabela-extrato .col-data      { text-align: center; white-space: nowrap; }
+.tabela-extrato .col-descricao { text-align: left; min-width: 350px; }
+.tabela-extrato .col-centro    { text-align: center; white-space: nowrap; }
+
+.tabela-extrato .col-valor {
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
